@@ -62,8 +62,12 @@ func (uc *CreateOrderUseCase) CreateOrder(ctx context.Context, in dto.CreateOrde
 		price = *in.Price
 	}
 	now := time.Now()
+	id, err := uc.ids.New()
+	if err != nil {
+		return nil, err
+	}
 	order := &domain.Order{
-		ID:        domain.OrderID(uc.ids.New()),
+		ID:        domain.OrderID(id),
 		UserID:    callerID,
 		MarketID:  in.MarketID,
 		Side:      in.Side,

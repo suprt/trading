@@ -33,7 +33,6 @@ func (c *UserClient) GetUserRoles(ctx context.Context, userID domain.UserID) ([]
 	if err != nil {
 		return nil, 0, err
 	}
-	//TODO: переделать на switch как в мапере
 	return roles, resp.RolesVersion, nil
 }
 

@@ -148,29 +148,6 @@ func TestHandler_GetOrder_Forbidden(t *testing.T) {
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
 
-func TestHandler_GetOrderStatus_Success(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	svc := mocks.NewMockOrderService(ctrl)
-	svc.EXPECT().
-		GetOrderStatus(gomock.Any(), dto.GetOrderStatusInput{
-			OrderID: "00000000-0000-0000-0000-000000000001",
-		}).
-		Return(&dto.GetOrderStatusOutput{
-			OrderID: "00000000-0000-0000-0000-000000000001",
-			Status:  domain.OrderStatusCancelled,
-		}, nil)
-
-	h := grpchand.New(svc)
-	resp, err := h.GetOrderStatus(context.Background(), &orderv1.GetOrderStatusRequest{
-		OrderId: "00000000-0000-0000-0000-000000000001",
-	})
-	require.NoError(t, err)
-	require.Equal(t, orderv1.OrderStatus_ORDER_STATUS_CANCELLED, resp.Status)
-	require.Equal(t, "00000000-0000-0000-0000-000000000001", resp.OrderId)
-}
-
 func TestHandler_CancelOrder_Success(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()

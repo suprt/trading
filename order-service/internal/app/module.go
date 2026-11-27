@@ -161,11 +161,11 @@ func Module(cfg orderconfig.Config) fx.Option {
 				return []grpc.UnaryServerInterceptor{
 					sharedinters.PanicRecovery(logger),
 					sharedinters.XRequestID(),
+					sharedinters.UnaryValidation(validator),
 					sharedinters.Logger(logger),
 					orderinters.UnaryAuth(tokens),
 					orderinters.UnaryAdmin(userClient, adminCfg),
 					sharedinters.UnaryCategoryRateLimiter(redisClient, rlCfg, authInfo, errReporter),
-					sharedinters.UnaryValidation(validator),
 				}
 			},
 		),
@@ -177,6 +177,10 @@ func Module(cfg orderconfig.Config) fx.Option {
 					cfg.UserService.Addr,
 					grpc.WithTransportCredentials(insecure.NewCredentials()),
 					grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
+					grpc.WithDefaultCallOptions(
+						grpc.MaxCallRecvMsgSize(cfg.GRPC.MaxRecvMsgSize),
+						grpc.MaxCallSendMsgSize(cfg.GRPC.MaxSendMsgSize),
+					),
 				)
 				if err != nil {
 					return nil, err
@@ -188,10 +192,14 @@ func Module(cfg orderconfig.Config) fx.Option {
 					cfg.SpotService.Addr,
 					grpc.WithTransportCredentials(insecure.NewCredentials()),
 					grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
+					grpc.WithDefaultCallOptions(
+						grpc.MaxCallRecvMsgSize(cfg.GRPC.MaxRecvMsgSize),
+						grpc.MaxCallSendMsgSize(cfg.GRPC.MaxSendMsgSize),
+					),
 				)
 				if err != nil {
 					return nil, err
-				} //TODO: обработать и вернуть ошибку
+				}
 				return spotv1.NewSpotInstrumentServiceClient(conn), nil
 			},
 			fx.Annotate(
@@ -216,7 +224,6 @@ func Module(cfg orderconfig.Config) fx.Option {
 		fx.Provide(
 			application.NewCreateOrderUseCase,
 			application.NewGetOrderUseCase,
-			application.NewGetOrderStatusUseCase,
 			application.NewCancelOrderUseCase,
 			application.NewListOrdersUseCase,
 			application.NewService,
@@ -263,11 +270,13 @@ func Start() {
 		"log_format", cfg.Log.Format,
 	)
 	bootstrap.NewApp(bootstrap.Options{
-		Addr:         cfg.GRPC.Addr,
-		StopTimeout:  cfg.GRPC.StopTimeout,
-		StartTimeout: cfg.GRPC.StartTimeout,
-		Log:          zapLogger,
-		Modules:      []fx.Option{Module(*cfg)},
+		Addr:           cfg.GRPC.Addr,
+		StopTimeout:    cfg.GRPC.StopTimeout,
+		StartTimeout:   cfg.GRPC.StartTimeout,
+		Log:            zapLogger,
+		MaxRecvMsgSize: cfg.GRPC.MaxRecvMsgSize,
+		MaxSendMsgSize: cfg.GRPC.MaxSendMsgSize,
+		Modules:        []fx.Option{Module(*cfg)},
 	}).Run()
 	sugar.Info("service stopped")
 }

@@ -12,7 +12,6 @@ import (
 
 type DeleteMarketUseCase struct {
 	markets outbound.MarketRepository
-	ids     outbound.IDGenerator
 }
 
 func NewDeleteMarketUseCase(m outbound.MarketRepository) *DeleteMarketUseCase {

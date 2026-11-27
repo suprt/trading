@@ -56,6 +56,7 @@ func (l *LoginUseCase) Login(ctx context.Context, in dto.LoginInput) (*dto.Login
 	err := l.uow.Do(ctx, func(ctx context.Context) error {
 		var err error
 		user, err = l.users.GetByEmail(ctx, in.Email)
+		//TODO: фиктивный compare для равного времени отклика
 		if err != nil {
 			if errors.Is(err, er.ErrUserNotFound) {
 				return er.ErrInvalidCredentials

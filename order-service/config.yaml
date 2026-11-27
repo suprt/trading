@@ -9,6 +9,5 @@ admin:
   methods:
     "/order.v1.OrderService/CreateOrder": {}
     "/order.v1.OrderService/GetOrder": {}
-    "/order.v1.OrderService/GetOrderStatus": {}
     "/order.v1.OrderService/CancelOrder": {}
     "/order.v1.OrderService/ListOrders": {}

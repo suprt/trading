@@ -18,9 +18,10 @@ func UnaryAdmin(users outbound.UserRepository, methods map[string]struct{}) grpc
 		if _, need := methods[info.FullMethod]; !need {
 			return handler(ctx, req)
 		}
-		userID, ok := auth.UserIDFromContext(ctx)
+		userID, ok := auth.UserIDFromContext(ctx) //TODO: берем роли из токена, фоновая проверка rv
 		if !ok {
-			return handler(ctx, req)
+			//TODO: return error
+			return nil, status.Error(codes.Unauthenticated, "missing user id")
 		}
 		user, err := users.GetByID(ctx, userID)
 		if err != nil {

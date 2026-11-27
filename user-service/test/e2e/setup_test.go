@@ -56,10 +56,18 @@ func setupTestServer(t *testing.T) (userv1.UserServiceClient, func()) {
 
 	// 3. cfg
 	cfg := userconfig.Config{
+		Timeouts: userconfig.Timeouts{
+			TracingInit:     10 * time.Second,
+			PostgresConnect: 20 * time.Second,
+			SessionCleanup:  30 * time.Second,
+		},
 		Secret: "test-secret",
-		GRPC: userconfig.GRPC{
-			Addr:        "bufconn", // не используется
-			StopTimeout: 5 * time.Second,
+		GRPC: sharedconfig.GRPC{
+			Addr:           "bufconn", // не используется
+			StartTimeout:   5 * time.Second,
+			StopTimeout:    5 * time.Second,
+			MaxRecvMsgSize: bufSize,
+			MaxSendMsgSize: bufSize,
 		},
 		Postgres: userconfig.Postgres{
 			DSN:             connStr,
@@ -95,12 +103,13 @@ func setupTestServer(t *testing.T) (userv1.UserServiceClient, func()) {
 			"/user.v1.UserService/Login":    {Limit: 5, Window: time.Minute}, // ← 5 для теста
 			"/user.v1.UserService/Register": {Limit: 5, Window: time.Minute},
 		},
-
-		Addr:        redisOpts.Addr,
-		Username:    "",
-		Password:    "",
-		DB:          0,
-		PingTimeout: 10 * time.Second,
+		Redis: sharedconfig.Redis{
+			Addr:        redisOpts.Addr,
+			Username:    "",
+			Password:    "",
+			DB:          0,
+			PingTimeout: 10 * time.Second,
+		},
 	}
 
 	// 4. fx.App

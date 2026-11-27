@@ -22,8 +22,12 @@ func NewSeed(markets outbound.MarketRepository, ids outbound.IDGenerator) *Seed 
 
 func (uc *Seed) SeedMarket(ctx context.Context, in dto.SeedMarketInput) error {
 	now := time.Now()
+	id, err := uc.ids.New()
+	if err != nil {
+		return err
+	}
 	m := &domain.Market{
-		ID:            domain.MarketID(uc.ids.New()),
+		ID:            domain.MarketID(id),
 		Name:          in.Name,
 		RequiredRoles: in.RequiredRoles,
 		Enabled:       in.Enabled,

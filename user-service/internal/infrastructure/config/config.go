@@ -6,12 +6,6 @@ import (
 	sharedconfig "github.com/suprt/trading/shared/config"
 )
 
-type GRPC struct {
-	Addr         string        `env:"GRPC_ADDR" envDefault:":50051"`
-	StopTimeout  time.Duration `env:"GRPC_STOP_TIMEOUT" envDefault:"15s"`
-	StartTimeout time.Duration `env:"GRPC_START_TIMEOUT" envDefault:"30s"`
-}
-
 type JWT struct {
 	AccessTTL  time.Duration `env:"JWT_ACCESS_TTL" envDefault:"15m"`
 	RefreshTTL time.Duration `env:"JWT_REFRESH_TTL" envDefault:"168h"`
@@ -33,7 +27,7 @@ type Config struct {
 	sharedconfig.JWTSecret
 	sharedconfig.Redis
 	sharedconfig.Tracing
-	GRPC                     GRPC
+	sharedconfig.GRPC
 	Postgres                 Postgres
 	JWT                      JWT
 	Crypto                   Crypto

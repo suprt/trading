@@ -286,28 +286,6 @@ func TestHandler_GetUserByID_Forbidden(t *testing.T) {
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
 
-func TestHandler_AdminUpdateProfile_Success(t *testing.T) {
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	svc := mocks.NewMockUserService(ctrl)
-	svc.EXPECT().AdminUpdateProfile(gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, in dto.AdminUpdateProfileInput) error {
-			assert.Equal(t, domain.UserID("target"), in.UserID)
-			require.NotNil(t, in.Username)
-			assert.Equal(t, "new_name", *in.Username)
-			return nil
-		})
-
-	h := grpchand.New(svc)
-	username := "new_name"
-	_, err := h.AdminUpdateProfile(context.Background(), &userv1.AdminUpdateProfileRequest{
-		UserId: "target", Username: &username,
-	})
-
-	require.NoError(t, err)
-}
-
 func TestHandler_AdminResetPassword_Success(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()

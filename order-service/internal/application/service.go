@@ -3,7 +3,6 @@ package application
 type Service struct {
 	*CreateOrderUseCase
 	*GetOrderUseCase
-	*GetOrderStatusUseCase
 	*CancelOrderUseCase
 	*ListOrdersUseCase
 }
@@ -11,15 +10,13 @@ type Service struct {
 func NewService(
 	createOrder *CreateOrderUseCase,
 	getOrder *GetOrderUseCase,
-	getOrderStatus *GetOrderStatusUseCase,
 	cancelOrder *CancelOrderUseCase,
 	listOrders *ListOrdersUseCase,
 ) *Service {
 	return &Service{
-		CreateOrderUseCase:    createOrder,
-		GetOrderUseCase:       getOrder,
-		GetOrderStatusUseCase: getOrderStatus,
-		CancelOrderUseCase:    cancelOrder,
-		ListOrdersUseCase:     listOrders,
+		CreateOrderUseCase: createOrder,
+		GetOrderUseCase:    getOrder,
+		CancelOrderUseCase: cancelOrder,
+		ListOrdersUseCase:  listOrders,
 	}
 }

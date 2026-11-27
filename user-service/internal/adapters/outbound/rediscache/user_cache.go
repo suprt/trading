@@ -38,7 +38,7 @@ func (c *UserCache) Get(ctx context.Context, id domain.UserID) (*domain.User, er
 	}
 	if exists > 0 {
 		return nil, er.ErrUserNotFound
-	}
+	} //TODO: убрать exists
 
 	data, err := c.client.Get(ctx, userKey(id)).Bytes()
 	if errors.Is(err, redis.Nil) {
@@ -56,7 +56,8 @@ func (c *UserCache) Get(ctx context.Context, id domain.UserID) (*domain.User, er
 }
 
 func (c *UserCache) Set(ctx context.Context, u *domain.User) error {
-	data, err := json.Marshal(&u)
+	
+	data, err := json.Marshal(u)
 	if err != nil {
 		return err
 	}

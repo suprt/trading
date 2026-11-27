@@ -84,14 +84,6 @@ grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
 }' localhost:50053 order.v1.OrderService/GetOrder
 ```
 
-### Получить только статус заказа
-
-```bash
-grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
-  "order_id": "<ORDER_ID>"
-}' localhost:50053 order.v1.OrderService/GetOrderStatus
-```
-
 Ответ:
 
 ```json
@@ -132,10 +124,6 @@ grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
   "order_id": "<ORDER_ID>"
 }' localhost:50053 order.v1.OrderService/AdminGetOrder
 
-# Получить только статус любого заказа
-grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
-  "order_id": "<ORDER_ID>"
-}' localhost:50053 order.v1.OrderService/AdminGetOrderStatus
 
 # Отменить чужой заказ
 grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{

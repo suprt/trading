@@ -6,12 +6,6 @@ import (
 	sharedconfig "github.com/suprt/trading/shared/config"
 )
 
-type GRPC struct {
-	Addr         string        `env:"GRPC_ADDR" envDefault:":50053"`
-	StopTimeout  time.Duration `env:"GRPC_STOP_TIMEOUT" envDefault:"15s"`
-	StartTimeout time.Duration `env:"GRPC_START_TIMEOUT" envDefault:"30s"`
-}
-
 type Postgres struct {
 	DSN             string        `env:"POSTGRES_DSN,required"`
 	MaxConns        int32         `env:"POSTGRES_MAX_CONNS" envDefault:"25"`
@@ -44,7 +38,7 @@ type Timeouts struct {
 type Config struct {
 	sharedconfig.Log
 	sharedconfig.Redis
-	GRPC                             GRPC
+	sharedconfig.GRPC
 	Postgres                         Postgres
 	JWT                              JWT
 	Internal                         Internal

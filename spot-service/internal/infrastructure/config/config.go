@@ -11,10 +11,10 @@ type Config struct {
 	sharedconfig.Redis
 	sharedconfig.Tracing
 
-	UserService              UserService
-	Internal                 Internal
-	JWT                      JWT
-	GRPC                     GRPC
+	UserService UserService
+	Internal    Internal
+	JWT         JWT
+	sharedconfig.GRPC
 	Postgres                 Postgres
 	Cache                    Cache
 	Timeouts                 Timeouts
@@ -34,12 +34,6 @@ type UserService struct {
 
 type Internal struct {
 	Secret string `env:"INTERNAL_SECRET" envDefault:"dev-internal-secret"`
-}
-
-type GRPC struct {
-	Addr         string        `env:"GRPC_ADDR" envDefault:":50052"`
-	StopTimeout  time.Duration `env:"GRPC_STOP_TIMEOUT" envDefault:"15s"`
-	StartTimeout time.Duration `env:"GRPC_START_TIMEOUT" envDefault:"30s"`
 }
 
 type Postgres struct {

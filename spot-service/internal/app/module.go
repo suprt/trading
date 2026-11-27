@@ -127,9 +127,13 @@ func Module(cfg spotconfig.Config) fx.Option {
 					cfg.UserService.Addr,
 					grpc.WithTransportCredentials(insecure.NewCredentials()),
 					grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
+					grpc.WithDefaultCallOptions(
+						grpc.MaxCallRecvMsgSize(cfg.GRPC.MaxRecvMsgSize),
+						grpc.MaxCallSendMsgSize(cfg.GRPC.MaxSendMsgSize),
+					),
 				)
 				if err != nil {
-					return nil, err //TODO: обработать и вернуть ошибку
+					return nil, err
 				}
 				return userv1.NewUserServiceClient(conn), nil
 			},
@@ -192,11 +196,11 @@ func Module(cfg spotconfig.Config) fx.Option {
 				return []grpc.UnaryServerInterceptor{
 					sharedinters.PanicRecovery(logger),
 					sharedinters.XRequestID(),
+					sharedinters.UnaryValidation(validator),
 					sharedinters.Logger(logger),
 					spotinters.UnaryAuth(tokens, cfg.Auth.Whitelist),
 					spotinters.UnaryAdmin(userClient, adminCfg),
 					sharedinters.UnaryRateLimiter(redisClient, rlCfg, errReporter),
-					sharedinters.UnaryValidation(validator),
 				}
 			},
 		),
@@ -266,11 +270,13 @@ func Start() {
 		"log_format", cfg.Log.Format,
 	)
 	bootstrap.NewApp(bootstrap.Options{
-		Addr:         cfg.GRPC.Addr,
-		Modules:      []fx.Option{Module(*cfg)},
-		StopTimeout:  cfg.GRPC.StopTimeout,
-		StartTimeout: cfg.GRPC.StartTimeout,
-		Log:          zapLogger,
+		Addr:           cfg.GRPC.Addr,
+		Modules:        []fx.Option{Module(*cfg)},
+		StopTimeout:    cfg.GRPC.StopTimeout,
+		StartTimeout:   cfg.GRPC.StartTimeout,
+		MaxRecvMsgSize: cfg.GRPC.MaxRecvMsgSize,
+		MaxSendMsgSize: cfg.GRPC.MaxSendMsgSize,
+		Log:            zapLogger,
 	}).Run()
 	sugar.Info("service stopped")
 }

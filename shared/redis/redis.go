@@ -2,6 +2,8 @@ package redis
 
 import (
 	"context"
+	"errors"
+	"fmt"
 
 	"github.com/redis/go-redis/extra/redisotel/v9"
 	"github.com/redis/go-redis/v9"
@@ -14,6 +16,8 @@ type Config struct {
 type ErrorReporter interface {
 	Report(ctx context.Context, err error, attrs map[string]string)
 }
+
+var ErrClientUnavailable = errors.New("redis client unavailable")
 
 func NewClient(cfg Config, reporter ErrorReporter) (*redis.Client, error) {
 	client := redis.NewClient(&redis.Options{
@@ -31,8 +35,8 @@ func NewClient(cfg Config, reporter ErrorReporter) (*redis.Client, error) {
 
 	if err := client.Ping(ctx).Err(); err != nil {
 		_ = client.Close()
-		reporter.Report(ctx, err, map[string]string{
-			"op": "redis_newClient_ping",
+		reporter.Report(ctx, fmt.Errorf("%w: %v", ErrClientUnavailable, err), map[string]string{
+			"op": "redis_newClient_ping", //TODO: явно прописать ошибку
 		})
 	}
 

@@ -192,11 +192,11 @@ func Module(cfg userconfig.Config) fx.Option {
 				return []grpc.UnaryServerInterceptor{
 					sharedinters.PanicRecovery(logger),
 					sharedinters.XRequestID(),
+					sharedinters.UnaryValidation(validator),
 					sharedinters.Logger(logger),
 					userinters.UnaryAuth(tokens, cfg.Auth.Whitelist, cfg.Internal.Secret),
 					userinters.UnaryAdmin(userRepo, adminMethods),
 					sharedinters.UnaryRateLimiter(redisClient, rlCfg, errReporter),
-					sharedinters.UnaryValidation(validator),
 				}
 			},
 		),
@@ -309,11 +309,13 @@ func Start() {
 		"log_format", cfg.Log.Format,
 	)
 	bootstrap.NewApp(bootstrap.Options{
-		Addr:         cfg.GRPC.Addr,
-		Modules:      []fx.Option{Module(*cfg)},
-		StopTimeout:  cfg.GRPC.StopTimeout,
-		StartTimeout: cfg.GRPC.StartTimeout,
-		Log:          zapLogger,
+		Addr:           cfg.GRPC.Addr,
+		Modules:        []fx.Option{Module(*cfg)},
+		StopTimeout:    cfg.GRPC.StopTimeout,
+		StartTimeout:   cfg.GRPC.StartTimeout,
+		MaxRecvMsgSize: cfg.GRPC.MaxRecvMsgSize,
+		MaxSendMsgSize: cfg.GRPC.MaxSendMsgSize,
+		Log:            zapLogger,
 	}).Run()
 	sugar.Info("service stopped")
 }

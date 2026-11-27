@@ -38,7 +38,7 @@ func Logger(logger *zap.Logger) grpc.UnaryServerInterceptor {
 			)
 			switch stat.Code() {
 			case codes.InvalidArgument, codes.NotFound, codes.AlreadyExists, codes.PermissionDenied, codes.Unauthenticated,
-				codes.FailedPrecondition, codes.ResourceExhausted, codes.OutOfRange:
+				codes.FailedPrecondition, codes.OutOfRange:
 				logger.Debug("request failed (client)", fields...)
 			default:
 				logger.Warn("request failed", fields...)

@@ -209,8 +209,8 @@ type mockIDGen struct {
 	id string
 }
 
-func (m *mockIDGen) New() string {
-	return m.id
+func (m *mockIDGen) New() (string, error) {
+	return m.id, nil
 }
 
 // --- UnitOfWork ---

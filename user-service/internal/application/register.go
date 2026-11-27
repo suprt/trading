@@ -95,8 +95,12 @@ func (r *RegisterUseCase) doRegister(ctx context.Context, in dto.RegisterInput) 
 		return nil, err
 	}
 	now := time.Now()
+	id, err := r.ids.New()
+	if err != nil {
+		return nil, err
+	}
 	user := &domain.User{
-		ID:           domain.UserID(r.ids.New()),
+		ID:           domain.UserID(id),
 		Email:        in.Email,
 		Username:     in.Username,
 		Roles:        []domain.Role{domain.RoleUser}, //всегда создаётся с User, другие роли могут быть выданы через AddRole

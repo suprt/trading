@@ -54,10 +54,13 @@ func (s *Seed) SeedUser(ctx context.Context, in SeedUserInput) error {
 	if err != nil {
 		return err
 	}
-
+	id, err := s.ids.New()
+	if err != nil {
+		return err
+	}
 	now := time.Now()
 	user := &domain.User{
-		ID:           domain.UserID(s.ids.New()),
+		ID:           domain.UserID(id),
 		Email:        in.Email,
 		Username:     in.Username,
 		Roles:        in.Roles,

@@ -3,8 +3,6 @@ package grpc
 import (
 	"context"
 
-	"google.golang.org/protobuf/types/known/timestamppb"
-
 	"github.com/suprt/trading/order-service/internal/core/domain"
 	"github.com/suprt/trading/order-service/internal/core/dto"
 	"github.com/suprt/trading/order-service/internal/core/ports/inbound"
@@ -51,20 +49,6 @@ func (h *Handler) GetOrder(ctx context.Context, req *orderv1.GetOrderRequest) (*
 		return nil, mapError(err)
 	}
 	return &orderv1.GetOrderResponse{Order: orderToProto(out.Order)}, nil
-}
-
-func (h *Handler) GetOrderStatus(ctx context.Context, req *orderv1.GetOrderStatusRequest) (*orderv1.GetOrderStatusResponse, error) {
-	out, err := h.orderService.GetOrderStatus(ctx, dto.GetOrderStatusInput{
-		OrderID: domain.OrderID(req.GetOrderId()),
-	})
-	if err != nil {
-		return nil, mapError(err)
-	}
-	return &orderv1.GetOrderStatusResponse{
-		OrderId:   string(out.OrderID),
-		Status:    statusToProto(out.Status),
-		UpdatedAt: timestamppb.New(out.UpdatedAt),
-	}, nil
 }
 
 func (h *Handler) CancelOrder(ctx context.Context, req *orderv1.CancelOrderRequest) (*orderv1.CancelOrderResponse, error) {

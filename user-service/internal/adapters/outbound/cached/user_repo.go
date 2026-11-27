@@ -82,7 +82,7 @@ func (r *UserRepo) GetByID(ctx context.Context, id domain.UserID) (*domain.User,
 }
 
 func (r *UserRepo) GetByEmail(ctx context.Context, email string) (*domain.User, error) {
-	return r.next.GetByEmail(ctx, email) //не кэшируем по email - операция редкая, кэширование может создать проблемы при логине
+	return r.next.GetByEmail(ctx, email) //TODO: кэшить.
 }
 
 func (r *UserRepo) List(ctx context.Context, limit int, afterCreatedAt time.Time, afterID domain.UserID) ([]*domain.User, error) {

@@ -22,7 +22,7 @@ type UnitOfWork interface {
 }
 
 type IDGenerator interface {
-	New() string
+	New() (string, error)
 }
 
 type UserClient interface {

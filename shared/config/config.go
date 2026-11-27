@@ -8,7 +8,13 @@ type Log struct {
 	SamplingInitial    int    `env:"LOG_SAMPLING_INITIAL" envDefault:"100"`
 	SamplingThereafter int    `env:"LOG_SAMPLING_THEREAFTER" envDefault:"100"`
 }
-
+type GRPC struct {
+	Addr           string        `env:"GRPC_ADDR"`
+	StopTimeout    time.Duration `env:"GRPC_STOP_TIMEOUT" envDefault:"15s"`
+	StartTimeout   time.Duration `env:"GRPC_START_TIMEOUT" envDefault:"30s"`
+	MaxRecvMsgSize int           `env:"GRPC_MAX_RECV_MSG_SIZE" envDefault:"1048576"`
+	MaxSendMsgSize int           `env:"GRPC_MAX_SEND_MSG_SIZE" envDefault:"1048576"`
+}
 type Metrics struct {
 	Enabled bool   `env:"METRICS_ENABLED" envDefault:"false"`
 	Addr    string `env:"METRICS_ADDR" envDefault:":9090"`

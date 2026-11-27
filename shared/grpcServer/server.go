@@ -13,13 +13,17 @@ import (
 
 type Params struct {
 	fx.In
-	LC           fx.Lifecycle
-	Shutdowner   fx.Shutdowner
-	Addr         Addr
-	Logger       *zap.Logger
-	Interceptors []grpc.UnaryServerInterceptor
+	LC             fx.Lifecycle
+	Shutdowner     fx.Shutdowner
+	MaxRecvMsgSize MaxRecvMsgSize
+	MaxSendMsgSize MaxSendMsgSize
+	Addr           Addr
+	Logger         *zap.Logger
+	Interceptors   []grpc.UnaryServerInterceptor
 }
 type Addr string
+type MaxRecvMsgSize int
+type MaxSendMsgSize int
 type Result struct {
 	fx.Out
 	Server *grpc.Server
@@ -28,6 +32,8 @@ type Result struct {
 func New(p Params) Result {
 	srv := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(p.Interceptors...),
+		grpc.MaxRecvMsgSize(int(p.MaxRecvMsgSize)),
+		grpc.MaxSendMsgSize(int(p.MaxSendMsgSize)),
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
 	)
 

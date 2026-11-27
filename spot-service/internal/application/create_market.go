@@ -21,13 +21,17 @@ func NewCreateMarketUseCase(m outbound.MarketRepository, ids outbound.IDGenerato
 }
 
 func (uc *CreateMarketUseCase) CreateMarket(ctx context.Context, in dto.CreateMarketInput) (*dto.CreateMarketOutput, error) {
-	if !auth.IsAdminFromContext(ctx) {
+	if !auth.IsAdminFromContext(ctx) { //TODO: перенести в хэндлер, передавать через dto
 		return nil, er.ErrForbidden
 	}
 
 	now := time.Now()
+	id, err := uc.ids.New()
+	if err != nil {
+		return nil, err
+	}
 	m := &domain.Market{
-		ID:            domain.MarketID(uc.ids.New()),
+		ID:            domain.MarketID(id),
 		Name:          in.Name,
 		RequiredRoles: in.RequiredRoles,
 		CreatedAt:     now,

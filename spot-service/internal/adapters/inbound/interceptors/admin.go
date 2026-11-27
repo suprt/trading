@@ -20,7 +20,7 @@ func UnaryAdmin(users outbound.UserClient, methods map[string]struct{}) grpc.Una
 
 		userID, ok := auth.UserIDFromContext(ctx)
 		if !ok {
-			return handler(ctx, req)
+			return nil, status.Error(codes.Unauthenticated, "missing user id")
 		}
 
 		roles, _, err := users.GetUserRoles(ctx, userID)
