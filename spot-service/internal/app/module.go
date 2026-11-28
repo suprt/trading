@@ -10,6 +10,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/suprt/trading/shared/bootstrap"
 	sharedconfig "github.com/suprt/trading/shared/config"
+	"github.com/suprt/trading/shared/grpcServer"
 	"github.com/suprt/trading/shared/logger"
 	sharedtracing "github.com/suprt/trading/shared/tracing"
 	"github.com/suprt/trading/shared/zaperror"
@@ -51,7 +52,17 @@ var defaultAdminMethods = map[string]struct{}{
 func Module(cfg spotconfig.Config) fx.Option {
 	return fx.Module("spot",
 		fx.Provide(func() spotconfig.Config { return cfg }),
-
+		// -- gRPC Server Config---
+		fx.Provide(func() grpcServer.Addr {
+			return grpcServer.Addr(cfg.GRPC.Addr)
+		}),
+		fx.Provide(func() grpcServer.MaxRecvMsgSize {
+			return grpcServer.MaxRecvMsgSize(cfg.GRPC.MaxRecvMsgSize)
+		}),
+		fx.Provide(func() grpcServer.MaxSendMsgSize {
+			return grpcServer.MaxSendMsgSize(cfg.GRPC.MaxSendMsgSize)
+		}),
+		fx.Provide(grpcServer.New),
 		// --- ErrorReporter ---
 		fx.Provide(zaperror.NewReporter),
 		fx.Provide(func(r *zaperror.Reporter) outbound.ErrorReporter { return r }),
@@ -269,14 +280,13 @@ func Start() {
 		"log_level", cfg.Log.Level,
 		"log_format", cfg.Log.Format,
 	)
-	bootstrap.NewApp(bootstrap.Options{
-		Addr:           cfg.GRPC.Addr,
-		Modules:        []fx.Option{Module(*cfg)},
-		StopTimeout:    cfg.GRPC.StopTimeout,
-		StartTimeout:   cfg.GRPC.StartTimeout,
-		MaxRecvMsgSize: cfg.GRPC.MaxRecvMsgSize,
-		MaxSendMsgSize: cfg.GRPC.MaxSendMsgSize,
-		Log:            zapLogger,
-	}).Run()
+	bootstrap.NewApp(
+		fx.Provide(func() *zap.Logger {
+			return zapLogger
+		}),
+		fx.StartTimeout(cfg.GRPC.StartTimeout),
+		fx.StopTimeout(cfg.GRPC.StopTimeout),
+		Module(*cfg),
+	).Run()
 	sugar.Info("service stopped")
 }

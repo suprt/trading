@@ -54,6 +54,11 @@ type UserCache interface {
 	SetNotFound(ctx context.Context, id domain.UserID) error
 	Delete(ctx context.Context, id domain.UserID) error
 	DeleteNotFound(ctx context.Context, id domain.UserID) error
+
+	GetByEmail(ctx context.Context, email string) (*domain.User, error)
+	SetByEmail(ctx context.Context, u *domain.User) error
+	DeleteByEmail(ctx context.Context, email string) error
+	DeleteAllUsersKeys(ctx context.Context, id domain.UserID) error
 }
 
 // ErrorReporter используется для логирования не критических ошибок,

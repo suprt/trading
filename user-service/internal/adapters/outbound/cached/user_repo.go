@@ -39,8 +39,10 @@ func (r *UserRepo) UpdateProfile(ctx context.Context, u *domain.User) error {
 	if err := r.next.UpdateProfile(ctx, u); err != nil {
 		return err
 	}
-	if err := r.cache.Delete(ctx, u.ID); err != nil {
-		r.reporter.Report(ctx, err, map[string]string{"op": "cache_delete", "user_id": string(u.ID)})
+
+	// При апдейте инвалидируем всё связанное с юзером
+	if err := r.cache.DeleteAllUsersKeys(ctx, u.ID); err != nil {
+		r.reporter.Report(ctx, err, map[string]string{"op": "cache_delete_all_keys", "user_id": string(u.ID)})
 	}
 	return nil
 }
@@ -82,7 +84,25 @@ func (r *UserRepo) GetByID(ctx context.Context, id domain.UserID) (*domain.User,
 }
 
 func (r *UserRepo) GetByEmail(ctx context.Context, email string) (*domain.User, error) {
-	return r.next.GetByEmail(ctx, email) //TODO: кэшить.
+	u, err := r.cache.GetByEmail(ctx, email)
+	if err == nil {
+		return u, nil
+	}
+	if !errors.Is(err, er.ErrCacheMiss) {
+		r.reporter.Report(ctx, err, map[string]string{"op": "cache_get_by_email", "user_id": string(u.ID), "email": email})
+	}
+
+	u, err = r.next.GetByEmail(ctx, email)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.cache.Set(ctx, u); err != nil {
+		r.reporter.Report(ctx, err, map[string]string{"op": "cache_set", "user_id": string(u.ID)})
+	}
+	if err := r.cache.SetByEmail(ctx, u); err != nil {
+		r.reporter.Report(ctx, err, map[string]string{"op": "cache_set_by_email", "user_id": string(u.ID), "email": email})
+	}
+	return u, nil
 }
 
 func (r *UserRepo) List(ctx context.Context, limit int, afterCreatedAt time.Time, afterID domain.UserID) ([]*domain.User, error) {

@@ -56,7 +56,7 @@ func (c *UserCache) Get(ctx context.Context, id domain.UserID) (*domain.User, er
 }
 
 func (c *UserCache) Set(ctx context.Context, u *domain.User) error {
-	
+
 	data, err := json.Marshal(u)
 	if err != nil {
 		return err
@@ -75,5 +75,55 @@ func (c *UserCache) DeleteNotFound(ctx context.Context, id domain.UserID) error 
 	return c.client.Del(ctx, notFoundKey(id)).Err()
 }
 
+func (c *UserCache) GetByEmail(ctx context.Context, email string) (*domain.User, error) {
+	data, err := c.client.Get(ctx, emailKey(email)).Bytes()
+	if errors.Is(err, redis.Nil) {
+		return nil, er.ErrCacheMiss
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	id := domain.UserID(data)
+	return c.Get(ctx, id)
+}
+
+func (c *UserCache) SetByEmail(ctx context.Context, u *domain.User) error {
+	if err := c.client.Set(ctx, emailKey(u.Email), string(u.ID), c.userTTL).Err(); err!=nil{
+		return err
+	}
+
+	userSetKet := userKeysSetKey(u.ID)
+	if err := c.client.SAdd(ctx, userSetKet, emailKey(u.Email)).Err(); err != nil {
+		return err
+	}
+
+	return c.client.Expire(ctx, userSetKet, c.userTTL).Err()
+}
+
+func (c *UserCache) DeleteByEmail(ctx context.Context, email string) error {
+	return c.client.Del(ctx, emailKey(email)).Err()
+}
+
+func (c *UserCache) DeleteAllUsersKeys(ctx context.Context, id domain.UserID) error {
+	userSetKey := userKeysSetKey(id)
+
+	keys, err := c.client.SMembers(ctx, userSetKey).Result()
+	if err != nil {
+		return err
+	}
+
+	keys = append(keys, userKey(id))
+
+	if len(keys) > 0 {
+		if err := c.client.Del(ctx, keys...).Err(); err != nil {
+			return err
+		}
+	}
+	return c.client.Del(ctx, userSetKey).Err()
+}
+
 func userKey(id domain.UserID) string     { return fmt.Sprintf("user:%s", string(id)) }
 func notFoundKey(id domain.UserID) string { return fmt.Sprintf("user:%s:missing", string(id)) }
+func emailKey(email string) string        { return fmt.Sprintf("user:%s:email", email) }
+func userKeysSetKey(id domain.UserID) string { return fmt.Sprintf("user:%s:keys", string(id)) }
