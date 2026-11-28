@@ -285,10 +285,11 @@ func (x *GetMarketResponse) GetMarket() *Market {
 }
 
 type CreateMarketRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"` //TODO: валидация на соответствие названия рынка шаблону "BTC/USDT"
-	RequiredRoles []v1.Role              `protobuf:"varint,2,rep,packed,name=required_roles,json=requiredRoles,proto3,enum=user.v1.Role" json:"required_roles,omitempty"`
-	Enabled       bool                   `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// TODO: валидация на соответствие названия рынка шаблону "BTC/USDT"
+	RequiredRoles []v1.Role `protobuf:"varint,2,rep,packed,name=required_roles,json=requiredRoles,proto3,enum=user.v1.Role" json:"required_roles,omitempty"`
+	Enabled       bool      `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -786,16 +787,16 @@ const file_spot_v1_spot_proto_rawDesc = "" +
 	"\x10GetMarketRequest\x12%\n" +
 	"\tmarket_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bmarketId\"<\n" +
 	"\x11GetMarketResponse\x12'\n" +
-	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"\x93\x01\n" +
-	"\x13CreateMarketRequest\x12\x1b\n" +
-	"\x04name\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\x04name\x12E\n" +
+	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"\xb4\x01\n" +
+	"\x13CreateMarketRequest\x12<\n" +
+	"\x04name\x18\x01 \x01(\tB(\xbaH%r#\x10\x012\x1f^[A-Z0-9]{2,10}/[A-Z0-9]{2,10}$R\x04name\x12E\n" +
 	"\x0erequired_roles\x18\x02 \x03(\x0e2\r.user.v1.RoleB\x0f\xbaH\f\x92\x01\t\"\a\x82\x01\x04\x10\x01 \x00R\rrequiredRoles\x12\x18\n" +
 	"\aenabled\x18\x03 \x01(\bR\aenabled\"?\n" +
 	"\x14CreateMarketResponse\x12'\n" +
-	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"\x99\x01\n" +
+	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"\xba\x01\n" +
 	"\x1aUpdateMarketDetailsRequest\x12%\n" +
-	"\tmarket_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bmarketId\x12 \n" +
-	"\x04name\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01H\x00R\x04name\x88\x01\x01\x12\x1d\n" +
+	"\tmarket_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bmarketId\x12A\n" +
+	"\x04name\x18\x02 \x01(\tB(\xbaH%r#\x10\x012\x1f^[A-Z0-9]{2,10}/[A-Z0-9]{2,10}$H\x00R\x04name\x88\x01\x01\x12\x1d\n" +
 	"\aenabled\x18\x03 \x01(\bH\x01R\aenabled\x88\x01\x01B\a\n" +
 	"\x05_nameB\n" +
 	"\n" +

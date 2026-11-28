@@ -102,7 +102,7 @@ func setupTestServer(t *testing.T, callerRoles []string) (spotv1.SpotInstrumentS
 
 	// 3. cfg
 	cfg := spotconfig.Config{
-		GRPC: spotconfig.GRPC{
+		GRPC: sharedconfig.GRPC{
 			Addr:        "bufconn",
 			StopTimeout: 5 * time.Second,
 		},
@@ -113,11 +113,12 @@ func setupTestServer(t *testing.T, callerRoles []string) (spotv1.SpotInstrumentS
 			MaxConnLifetime: time.Minute,
 			MaxConnIdleTime: time.Minute,
 		},
-		Addr:        redisOpts.Addr,
-		Username:    "",
-		Password:    "",
-		DB:          0,
-		PingTimeout: 10 * time.Second,
+		Redis: sharedconfig.Redis{Addr: redisOpts.Addr,
+			Username:    "",
+			Password:    "",
+			DB:          0,
+			PingTimeout: 10 * time.Second,
+		},
 		JWT: spotconfig.JWT{
 			Secret: jwtSecret,
 		},
@@ -149,7 +150,6 @@ func setupTestServer(t *testing.T, callerRoles []string) (spotv1.SpotInstrumentS
 			Limit:  100,
 			Window: time.Minute,
 		},
-
 	}
 
 	// 4. fx.App

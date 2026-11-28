@@ -109,3 +109,34 @@ func TestE2E_DeleteMarket_Forbidden(t *testing.T) {
 	require.Error(t, err)
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
 }
+
+func TestE2E_CreateMarket_InvalidName(t *testing.T) {
+	client, cleanup := setupTestServer(t, []string{"USER"})
+	defer cleanup()
+
+	ctx := authCtx(t, "user-1", []string{"USER"})
+
+	_, err := client.CreateMarket(ctx, &spotv1.CreateMarketRequest{
+		Name:          "TT",
+		RequiredRoles: []userv1.Role{userv1.Role_ROLE_USER},
+		Enabled:       true,
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+}
+
+func TestE2E_UpdateMarket_InvalidName(t *testing.T) {
+	client, cleanup := setupTestServer(t, []string{"USER"})
+	defer cleanup()
+
+	ctx := authCtx(t, "user-1", []string{"USER"})
+	n := "TT"
+	e := true
+	_, err := client.UpdateMarketDetails(ctx, &spotv1.UpdateMarketDetailsRequest{
+		MarketId: "00000000-0000-0000-0000-000000000000",
+		Name:     &n,
+		Enabled:  &e,
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+}

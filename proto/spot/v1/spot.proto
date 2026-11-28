@@ -45,7 +45,11 @@ message GetMarketResponse {
 }
 
 message CreateMarketRequest {
-  string name = 1 [(buf.validate.field).string.min_len = 1];//TODO: валидация на соответствие названия рынка шаблону "BTC/USDT"
+  string name = 1 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.pattern = "^[A-Z0-9]{2,10}/[A-Z0-9]{2,10}$"
+  ];
+  //TODO: валидация на соответствие названия рынка шаблону "BTC/USDT"
   repeated user.v1.Role required_roles = 2 [
     (buf.validate.field).repeated.items.enum.defined_only = true,
     (buf.validate.field).repeated.items.enum.not_in = 0
@@ -58,7 +62,10 @@ message CreateMarketResponse {
 
 message UpdateMarketDetailsRequest {
   string market_id = 1 [(buf.validate.field).string.uuid = true];
-  optional string name = 2 [(buf.validate.field).string.min_len = 1];
+  optional string name = 2 [
+    (buf.validate.field).string.min_len = 1,
+    (buf.validate.field).string.pattern = "^[A-Z0-9]{2,10}/[A-Z0-9]{2,10}$"
+  ];
   optional bool enabled = 3;
 }
 

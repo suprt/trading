@@ -55,7 +55,6 @@ func Module(cfg userconfig.Config) fx.Option {
 		fx.Provide(func() grpcServer.MaxSendMsgSize {
 			return grpcServer.MaxSendMsgSize(cfg.GRPC.MaxSendMsgSize)
 		}),
-		fx.Provide(grpcServer.New),
 		// -- Postgres --
 		fx.Provide(
 			func(cfg userconfig.Config) db.Config {
@@ -325,6 +324,7 @@ func Start() {
 		}),
 		fx.StartTimeout(cfg.GRPC.StartTimeout),
 		fx.StopTimeout(cfg.GRPC.StopTimeout),
+		fx.Provide(grpcServer.New),
 		Module(*cfg),
 	).Run()
 	sugar.Info("service stopped")

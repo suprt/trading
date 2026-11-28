@@ -93,20 +93,6 @@ func (m *mockMarketRepo) SoftDelete(_ context.Context, id domain.MarketID, delet
 	return nil
 }
 
-func (m *mockMarketRepo) ListAll(_ context.Context, includeDeleted bool, includeDisabled bool) ([]*domain.Market, error) {
-	var result []*domain.Market
-	for _, mk := range m.markets {
-		if !includeDeleted && mk.DeletedAt != nil {
-			continue
-		}
-		if !includeDisabled && !mk.Enabled {
-			continue
-		}
-		result = append(result, mk)
-	}
-	return result, nil
-}
-
 // ==========================================
 // MockIDGenerator
 // ==========================================
@@ -115,8 +101,8 @@ type mockIDGen struct {
 	id string
 }
 
-func (m *mockIDGen) New() string {
-	return m.id
+func (m *mockIDGen) New() (string, error) {
+	return m.id, nil
 }
 
 // ==========================================

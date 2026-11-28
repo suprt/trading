@@ -92,7 +92,7 @@ func setupTestServer(t *testing.T, userRoles []domain.Role, markets map[domain.M
 
 	// 4. конфиг
 	cfg := orderconfig.Config{
-		GRPC: orderconfig.GRPC{
+		GRPC: sharedconfig.GRPC{
 			Addr:        "bufconn",
 			StopTimeout: 5 * time.Second,
 		},
@@ -108,13 +108,13 @@ func setupTestServer(t *testing.T, userRoles []domain.Role, markets map[domain.M
 		UserService: orderconfig.UserService{Addr: "user-service:50051"},
 		SpotService: orderconfig.SpotService{Addr: "spot-service:50052"},
 		Level:       "debug", Format: "console",
-		Addr:        redisOpts.Addr,
-		Username:    "",
-		Password:    "",
-		DB:          0,
-		PingTimeout: 10 * time.Second,
-		Premium:     sharedconfig.CategoryLimits{PerIPRPM: perIPRPM, BudgetRPS: 1000},
-		Basic:       sharedconfig.CategoryLimits{PerIPRPM: perIPRPM, BudgetRPS: 1000},
+		Redis: sharedconfig.Redis{Addr: redisOpts.Addr,
+			Username:    "",
+			Password:    "",
+			DB:          0,
+			PingTimeout: 10 * time.Second},
+		Premium: sharedconfig.CategoryLimits{PerIPRPM: perIPRPM, BudgetRPS: 1000},
+		Basic:   sharedconfig.CategoryLimits{PerIPRPM: perIPRPM, BudgetRPS: 1000},
 	}
 
 	users := &fakeUserClient{roles: userRoles}

@@ -61,7 +61,7 @@ func Module(cfg spotconfig.Config) fx.Option {
 		fx.Provide(func() grpcServer.MaxSendMsgSize {
 			return grpcServer.MaxSendMsgSize(cfg.GRPC.MaxSendMsgSize)
 		}),
-		fx.Provide(grpcServer.New),
+
 		// --- ErrorReporter ---
 		fx.Provide(zaperror.NewReporter),
 		fx.Provide(func(r *zaperror.Reporter) outbound.ErrorReporter { return r }),
@@ -285,6 +285,7 @@ func Start() {
 		}),
 		fx.StartTimeout(cfg.GRPC.StartTimeout),
 		fx.StopTimeout(cfg.GRPC.StopTimeout),
+		fx.Provide(grpcServer.New),
 		Module(*cfg),
 	).Run()
 	sugar.Info("service stopped")
