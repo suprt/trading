@@ -7,6 +7,8 @@ import (
 	"github.com/suprt/trading/order-service/internal/core/auth"
 	"github.com/suprt/trading/order-service/internal/core/domain"
 	er "github.com/suprt/trading/order-service/internal/core/errors"
+	"google.golang.org/genproto/googleapis/type/decimal"
+	"google.golang.org/genproto/googleapis/type/money"
 )
 
 func ctxWithUser(id domain.UserID) context.Context {
@@ -107,8 +109,8 @@ type mockIDGen struct {
 	id string
 }
 
-func (m *mockIDGen) New() string {
-	return m.id
+func (m *mockIDGen) New() (string, error) {
+	return m.id, nil
 }
 
 // ==========================================
@@ -133,4 +135,12 @@ func orderNames(orders []*domain.Order) []string {
 		ids[i] = string(o.ID)
 	}
 	return ids
+}
+
+func usdt(units int64, nanos int32) *money.Money {
+	return &money.Money{CurrencyCode: "USDT", Units: units, Nanos: nanos}
+}
+
+func dec(val string) *decimal.Decimal {
+	return &decimal.Decimal{Value: val}
 }

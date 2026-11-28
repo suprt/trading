@@ -4,6 +4,8 @@ package order.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "google/type/money.proto";
+import "google/type/decimal.proto";
 
 option go_package = "github.com/suprt/trading/proto/order/v1;order_v1";
 
@@ -36,8 +38,8 @@ message Order {
   string market_id = 3 [(buf.validate.field).string.uuid = true];
   OrderSide side = 4;
   OrderType type = 5;
-  int64 price = 6;
-  int64 quantity = 7;
+  google.type.Money price = 6;
+  google.type.Decimal quantity = 7;
   OrderStatus status = 8;
   google.protobuf.Timestamp created_at = 9;
   google.protobuf.Timestamp updated_at = 10;
@@ -60,8 +62,19 @@ message CreateOrderRequest{
     (buf.validate.field).enum.defined_only = true,
     (buf.validate.field).enum.not_in = 0
   ];
-  optional int64 price = 4; // При type = Market передавать цену не требуется //TODO: money
-  int64 quantity = 5 [(buf.validate.field).int64.gt = 0]; //TODO: decimal
+  google.type.Money price = 4 [
+    (buf.validate.field).cel = {
+      id: "price.limit_only"
+      message: "Price must be greater than zero for LIMIT orders"
+      expression: "this.type != 1 || (this.price != null && (this.price.units > 0 || (this.price.units == 0 && this.price.nanos > 0)))"
+    }
+  ]; // При type = Market передавать цену не требуется //TODO: money
+  google.type.Decimal quantity = 5 [(buf.validate.field).cel = {
+    id: "quantity.positive"
+    message: "Quantity must be greater than zero"
+    expression: "this.quantity.value != '' && double(this.quantity.value) > 0.0"
+  }
+  ]; //TODO: decimal
 }
 
 message CreateOrderResponse{

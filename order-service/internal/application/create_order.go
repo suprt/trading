@@ -9,6 +9,7 @@ import (
 	"github.com/suprt/trading/order-service/internal/core/dto"
 	er "github.com/suprt/trading/order-service/internal/core/errors"
 	"github.com/suprt/trading/order-service/internal/core/ports/outbound"
+	"google.golang.org/genproto/googleapis/type/money"
 )
 
 type CreateOrderUseCase struct {
@@ -38,10 +39,6 @@ func (uc *CreateOrderUseCase) CreateOrder(ctx context.Context, in dto.CreateOrde
 		return nil, er.ErrUnauthenticated
 	}
 
-	if err := validatePrice(in.Type, in.Price); err != nil {
-		return nil, err
-	}
-
 	market, err := uc.spots.GetMarket(ctx, in.MarketID)
 	if err != nil {
 		return nil, err
@@ -57,9 +54,9 @@ func (uc *CreateOrderUseCase) CreateOrder(ctx context.Context, in dto.CreateOrde
 		status = domain.OrderStatusRejected
 	}
 
-	var price int64
+	var price *money.Money
 	if in.Type == domain.OrderTypeLimit {
-		price = *in.Price
+		price = in.Price
 	}
 	now := time.Now()
 	id, err := uc.ids.New()
@@ -84,18 +81,4 @@ func (uc *CreateOrderUseCase) CreateOrder(ctx context.Context, in dto.CreateOrde
 	}
 
 	return &dto.CreateOrderOutput{Order: order}, nil
-}
-
-func validatePrice(t domain.OrderType, price *int64) error {
-	switch t {
-	case domain.OrderTypeLimit:
-		if price == nil || *price <= 0 {
-			return er.ErrInvalidPrice
-		}
-	case domain.OrderTypeMarket:
-
-	default:
-		return er.ErrInvalidOrderType
-	}
-	return nil
 }

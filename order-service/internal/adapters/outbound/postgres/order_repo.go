@@ -10,6 +10,8 @@ import (
 	"github.com/suprt/trading/order-service/internal/core/domain"
 	er "github.com/suprt/trading/order-service/internal/core/errors"
 	shareddb "github.com/suprt/trading/shared/db"
+	"google.golang.org/genproto/googleapis/type/decimal"
+	"google.golang.org/genproto/googleapis/type/money"
 )
 
 type OrderRepo struct {
@@ -20,14 +22,18 @@ func NewOrderRepo(pool *pgxpool.Pool) *OrderRepo {
 	return &OrderRepo{pool: pool}
 }
 
-const orderColumns = `id, user_id, market_id, side, type, price, quantity, status, created_at, updated_at`
+const orderColumns = `id, user_id, market_id, side, type, price_units, price_nanos, price_currency, quantity, status, created_at, updated_at`
 
 func scanOrder(row pgx.Row) (*domain.Order, error) {
 	var o domain.Order
 	var side, typ, status string
+	var pUnits int64
+	var pNanos int32
+	var pCurrency string
+	var qValue string
 	err := row.Scan(
 		&o.ID, &o.UserID, &o.MarketID, &side, &typ,
-		&o.Price, &o.Quantity, &status, &o.CreatedAt, &o.UpdatedAt,
+		&pUnits, &pNanos, &pCurrency, &qValue, &status, &o.CreatedAt, &o.UpdatedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -35,16 +41,38 @@ func scanOrder(row pgx.Row) (*domain.Order, error) {
 	o.Side = domain.OrderSide(side)
 	o.Type = domain.OrderType(typ)
 	o.Status = domain.OrderStatus(status)
+	o.Price = &money.Money{
+		Units:        pUnits,
+		Nanos:        pNanos,
+		CurrencyCode: pCurrency,
+	}
+	o.Quantity = &decimal.Decimal{
+		Value: qValue,
+	}
 	return &o, nil
 }
 
 func (r *OrderRepo) Create(ctx context.Context, o *domain.Order) error {
 	db := shareddb.DBFromContext(ctx, r.pool)
+	var pUnits int64
+	var pNanos int32
+	var pCurrency string
+	if o.Price != nil {
+		pUnits = o.Price.Units
+		pNanos = o.Price.Nanos
+		pCurrency = o.Price.CurrencyCode
+	}
+
+	var qValue string
+	if o.Quantity != nil {
+		qValue = o.Quantity.Value
+	}
+
 	_, err := db.Exec(ctx, `
-		INSERT INTO orders (id, user_id, market_id, side, type, price, quantity, status, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		INSERT INTO orders (id, user_id, market_id, side, type, price_units, price_nanos, price_currency, quantity, status, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		o.ID, o.UserID, o.MarketID, string(o.Side), string(o.Type),
-		o.Price, o.Quantity, string(o.Status), o.CreatedAt, o.UpdatedAt)
+		pUnits, pNanos, pCurrency, qValue, string(o.Status), o.CreatedAt, o.UpdatedAt)
 	return err
 }
 

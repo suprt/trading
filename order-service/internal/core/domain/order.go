@@ -2,6 +2,9 @@ package domain
 
 import (
 	"time"
+
+	"google.golang.org/genproto/googleapis/type/decimal"
+	"google.golang.org/genproto/googleapis/type/money"
 )
 
 type OrderID string
@@ -37,8 +40,8 @@ type Order struct {
 	MarketID  MarketID
 	Side      OrderSide
 	Type      OrderType
-	Price     int64
-	Quantity  int64
+	Price     *money.Money
+	Quantity  *decimal.Decimal
 	Status    OrderStatus
 	CreatedAt time.Time
 	UpdatedAt time.Time

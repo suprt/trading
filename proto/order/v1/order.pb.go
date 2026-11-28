@@ -8,6 +8,8 @@ package orderv1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	decimal "google.golang.org/genproto/googleapis/type/decimal"
+	money "google.golang.org/genproto/googleapis/type/money"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -185,8 +187,8 @@ type Order struct {
 	MarketId      string                 `protobuf:"bytes,3,opt,name=market_id,json=marketId,proto3" json:"market_id,omitempty"`
 	Side          OrderSide              `protobuf:"varint,4,opt,name=side,proto3,enum=order.v1.OrderSide" json:"side,omitempty"`
 	Type          OrderType              `protobuf:"varint,5,opt,name=type,proto3,enum=order.v1.OrderType" json:"type,omitempty"`
-	Price         int64                  `protobuf:"varint,6,opt,name=price,proto3" json:"price,omitempty"`
-	Quantity      int64                  `protobuf:"varint,7,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	Price         *money.Money           `protobuf:"bytes,6,opt,name=price,proto3" json:"price,omitempty"`
+	Quantity      *decimal.Decimal       `protobuf:"bytes,7,opt,name=quantity,proto3" json:"quantity,omitempty"`
 	Status        OrderStatus            `protobuf:"varint,8,opt,name=status,proto3,enum=order.v1.OrderStatus" json:"status,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
@@ -259,18 +261,18 @@ func (x *Order) GetType() OrderType {
 	return OrderType_ORDER_TYPE_UNSPECIFIED
 }
 
-func (x *Order) GetPrice() int64 {
+func (x *Order) GetPrice() *money.Money {
 	if x != nil {
 		return x.Price
 	}
-	return 0
+	return nil
 }
 
-func (x *Order) GetQuantity() int64 {
+func (x *Order) GetQuantity() *decimal.Decimal {
 	if x != nil {
 		return x.Quantity
 	}
-	return 0
+	return nil
 }
 
 func (x *Order) GetStatus() OrderStatus {
@@ -299,8 +301,8 @@ type CreateOrderRequest struct {
 	MarketId      string                 `protobuf:"bytes,1,opt,name=market_id,json=marketId,proto3" json:"market_id,omitempty"`
 	Side          OrderSide              `protobuf:"varint,2,opt,name=side,proto3,enum=order.v1.OrderSide" json:"side,omitempty"`
 	Type          OrderType              `protobuf:"varint,3,opt,name=type,proto3,enum=order.v1.OrderType" json:"type,omitempty"`
-	Price         *int64                 `protobuf:"varint,4,opt,name=price,proto3,oneof" json:"price,omitempty"` // При type = Market передавать цену не требуется //TODO: money
-	Quantity      int64                  `protobuf:"varint,5,opt,name=quantity,proto3" json:"quantity,omitempty"` //TODO: decimal
+	Price         *money.Money           `protobuf:"bytes,4,opt,name=price,proto3" json:"price,omitempty"`       // При type = Market передавать цену не требуется //TODO: money
+	Quantity      *decimal.Decimal       `protobuf:"bytes,5,opt,name=quantity,proto3" json:"quantity,omitempty"` //TODO: decimal
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -356,18 +358,18 @@ func (x *CreateOrderRequest) GetType() OrderType {
 	return OrderType_ORDER_TYPE_UNSPECIFIED
 }
 
-func (x *CreateOrderRequest) GetPrice() int64 {
-	if x != nil && x.Price != nil {
-		return *x.Price
+func (x *CreateOrderRequest) GetPrice() *money.Money {
+	if x != nil {
+		return x.Price
 	}
-	return 0
+	return nil
 }
 
-func (x *CreateOrderRequest) GetQuantity() int64 {
+func (x *CreateOrderRequest) GetQuantity() *decimal.Decimal {
 	if x != nil {
 		return x.Quantity
 	}
-	return 0
+	return nil
 }
 
 type CreateOrderResponse struct {
@@ -706,30 +708,31 @@ var File_order_v1_order_proto protoreflect.FileDescriptor
 
 const file_order_v1_order_proto_rawDesc = "" +
 	"\n" +
-	"\x14order/v1/order.proto\x12\border.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x94\x03\n" +
+	"\x14order/v1/order.proto\x12\border.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17google/type/money.proto\x1a\x19google/type/decimal.proto\"\xbe\x03\n" +
 	"\x05Order\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12!\n" +
 	"\auser_id\x18\x02 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x06userId\x12%\n" +
 	"\tmarket_id\x18\x03 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bmarketId\x12'\n" +
 	"\x04side\x18\x04 \x01(\x0e2\x13.order.v1.OrderSideR\x04side\x12'\n" +
-	"\x04type\x18\x05 \x01(\x0e2\x13.order.v1.OrderTypeR\x04type\x12\x14\n" +
-	"\x05price\x18\x06 \x01(\x03R\x05price\x12\x1a\n" +
-	"\bquantity\x18\a \x01(\x03R\bquantity\x12-\n" +
+	"\x04type\x18\x05 \x01(\x0e2\x13.order.v1.OrderTypeR\x04type\x12(\n" +
+	"\x05price\x18\x06 \x01(\v2\x12.google.type.MoneyR\x05price\x120\n" +
+	"\bquantity\x18\a \x01(\v2\x14.google.type.DecimalR\bquantity\x12-\n" +
 	"\x06status\x18\b \x01(\x0e2\x15.order.v1.OrderStatusR\x06status\x129\n" +
 	"\n" +
 	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
 	"updated_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xef\x01\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xc6\x04\n" +
 	"\x12CreateOrderRequest\x12%\n" +
 	"\tmarket_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bmarketId\x123\n" +
 	"\x04side\x18\x02 \x01(\x0e2\x13.order.v1.OrderSideB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04side\x123\n" +
 	"\x04type\x18\x03 \x01(\x0e2\x13.order.v1.OrderTypeB\n" +
-	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04type\x12\x19\n" +
-	"\x05price\x18\x04 \x01(\x03H\x00R\x05price\x88\x01\x01\x12#\n" +
-	"\bquantity\x18\x05 \x01(\x03B\a\xbaH\x04\"\x02 \x00R\bquantityB\b\n" +
-	"\x06_price\"<\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04type\x12\xec\x01\n" +
+	"\x05price\x18\x04 \x01(\v2\x12.google.type.MoneyB\xc1\x01\xbaH\xbd\x01\xba\x01\xb9\x01\n" +
+	"\x10price.limit_only\x120Price must be greater than zero for LIMIT orders\x1asthis.type != 1 || (this.price != null && (this.price.units > 0 || (this.price.units == 0 && this.price.nanos > 0)))R\x05price\x12\xaf\x01\n" +
+	"\bquantity\x18\x05 \x01(\v2\x14.google.type.DecimalB}\xbaHz\xba\x01w\n" +
+	"\x11quantity.positive\x12\"Quantity must be greater than zero\x1a>this.quantity.value != '' && double(this.quantity.value) > 0.0R\bquantity\"<\n" +
 	"\x13CreateOrderResponse\x12%\n" +
 	"\x05order\x18\x01 \x01(\v2\x0f.order.v1.OrderR\x05order\"6\n" +
 	"\x0fGetOrderRequest\x12#\n" +
@@ -800,33 +803,39 @@ var file_order_v1_order_proto_goTypes = []any{
 	(*CancelOrderResponse)(nil),   // 9: order.v1.CancelOrderResponse
 	(*ListOrdersRequest)(nil),     // 10: order.v1.ListOrdersRequest
 	(*ListOrdersResponse)(nil),    // 11: order.v1.ListOrdersResponse
-	(*timestamppb.Timestamp)(nil), // 12: google.protobuf.Timestamp
+	(*money.Money)(nil),           // 12: google.type.Money
+	(*decimal.Decimal)(nil),       // 13: google.type.Decimal
+	(*timestamppb.Timestamp)(nil), // 14: google.protobuf.Timestamp
 }
 var file_order_v1_order_proto_depIdxs = []int32{
 	0,  // 0: order.v1.Order.side:type_name -> order.v1.OrderSide
 	1,  // 1: order.v1.Order.type:type_name -> order.v1.OrderType
-	2,  // 2: order.v1.Order.status:type_name -> order.v1.OrderStatus
-	12, // 3: order.v1.Order.created_at:type_name -> google.protobuf.Timestamp
-	12, // 4: order.v1.Order.updated_at:type_name -> google.protobuf.Timestamp
-	0,  // 5: order.v1.CreateOrderRequest.side:type_name -> order.v1.OrderSide
-	1,  // 6: order.v1.CreateOrderRequest.type:type_name -> order.v1.OrderType
-	3,  // 7: order.v1.CreateOrderResponse.order:type_name -> order.v1.Order
-	3,  // 8: order.v1.GetOrderResponse.order:type_name -> order.v1.Order
-	3,  // 9: order.v1.CancelOrderResponse.order:type_name -> order.v1.Order
-	3,  // 10: order.v1.ListOrdersResponse.orders:type_name -> order.v1.Order
-	4,  // 11: order.v1.OrderService.CreateOrder:input_type -> order.v1.CreateOrderRequest
-	6,  // 12: order.v1.OrderService.GetOrder:input_type -> order.v1.GetOrderRequest
-	8,  // 13: order.v1.OrderService.CancelOrder:input_type -> order.v1.CancelOrderRequest
-	10, // 14: order.v1.OrderService.ListOrders:input_type -> order.v1.ListOrdersRequest
-	5,  // 15: order.v1.OrderService.CreateOrder:output_type -> order.v1.CreateOrderResponse
-	7,  // 16: order.v1.OrderService.GetOrder:output_type -> order.v1.GetOrderResponse
-	9,  // 17: order.v1.OrderService.CancelOrder:output_type -> order.v1.CancelOrderResponse
-	11, // 18: order.v1.OrderService.ListOrders:output_type -> order.v1.ListOrdersResponse
-	15, // [15:19] is the sub-list for method output_type
-	11, // [11:15] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	12, // 2: order.v1.Order.price:type_name -> google.type.Money
+	13, // 3: order.v1.Order.quantity:type_name -> google.type.Decimal
+	2,  // 4: order.v1.Order.status:type_name -> order.v1.OrderStatus
+	14, // 5: order.v1.Order.created_at:type_name -> google.protobuf.Timestamp
+	14, // 6: order.v1.Order.updated_at:type_name -> google.protobuf.Timestamp
+	0,  // 7: order.v1.CreateOrderRequest.side:type_name -> order.v1.OrderSide
+	1,  // 8: order.v1.CreateOrderRequest.type:type_name -> order.v1.OrderType
+	12, // 9: order.v1.CreateOrderRequest.price:type_name -> google.type.Money
+	13, // 10: order.v1.CreateOrderRequest.quantity:type_name -> google.type.Decimal
+	3,  // 11: order.v1.CreateOrderResponse.order:type_name -> order.v1.Order
+	3,  // 12: order.v1.GetOrderResponse.order:type_name -> order.v1.Order
+	3,  // 13: order.v1.CancelOrderResponse.order:type_name -> order.v1.Order
+	3,  // 14: order.v1.ListOrdersResponse.orders:type_name -> order.v1.Order
+	4,  // 15: order.v1.OrderService.CreateOrder:input_type -> order.v1.CreateOrderRequest
+	6,  // 16: order.v1.OrderService.GetOrder:input_type -> order.v1.GetOrderRequest
+	8,  // 17: order.v1.OrderService.CancelOrder:input_type -> order.v1.CancelOrderRequest
+	10, // 18: order.v1.OrderService.ListOrders:input_type -> order.v1.ListOrdersRequest
+	5,  // 19: order.v1.OrderService.CreateOrder:output_type -> order.v1.CreateOrderResponse
+	7,  // 20: order.v1.OrderService.GetOrder:output_type -> order.v1.GetOrderResponse
+	9,  // 21: order.v1.OrderService.CancelOrder:output_type -> order.v1.CancelOrderResponse
+	11, // 22: order.v1.OrderService.ListOrders:output_type -> order.v1.ListOrdersResponse
+	19, // [19:23] is the sub-list for method output_type
+	15, // [15:19] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_order_v1_order_proto_init() }
@@ -834,7 +843,6 @@ func file_order_v1_order_proto_init() {
 	if File_order_v1_order_proto != nil {
 		return
 	}
-	file_order_v1_order_proto_msgTypes[1].OneofWrappers = []any{}
 	file_order_v1_order_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

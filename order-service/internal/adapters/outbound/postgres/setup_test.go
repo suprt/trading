@@ -11,6 +11,8 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
+	"google.golang.org/genproto/googleapis/type/decimal"
+	"google.golang.org/genproto/googleapis/type/money"
 
 	"github.com/suprt/trading/order-service/internal/core/domain"
 	"github.com/suprt/trading/order-service/internal/infrastructure/migrations"
@@ -56,8 +58,8 @@ func newOrder(overrides func(*domain.Order)) *domain.Order {
 		MarketID:  domain.MarketID(uuid.NewString()),
 		Side:      domain.OrderSideBuy,
 		Type:      domain.OrderTypeLimit,
-		Price:     60000,
-		Quantity:  2,
+		Price:     usdt(60000, 0), // <--
+		Quantity:  dec("2.5"),     // <--
 		Status:    domain.OrderStatusCreated,
 		CreatedAt: now,
 		UpdatedAt: now,
@@ -66,4 +68,15 @@ func newOrder(overrides func(*domain.Order)) *domain.Order {
 		overrides(o)
 	}
 	return o
+}
+func ptr[T any](v T) *T {
+	return &v
+}
+
+func usdt(units int64, nanos int32) *money.Money {
+	return &money.Money{CurrencyCode: "USDT", Units: units, Nanos: nanos}
+}
+
+func dec(val string) *decimal.Decimal {
+	return &decimal.Decimal{Value: val}
 }

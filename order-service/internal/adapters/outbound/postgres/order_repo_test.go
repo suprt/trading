@@ -29,8 +29,9 @@ func TestOrderRepo_CreateAndGetByID(t *testing.T) {
 	require.Equal(t, o.MarketID, got.MarketID)
 	require.Equal(t, o.Side, got.Side)
 	require.Equal(t, o.Type, got.Type)
-	require.Equal(t, o.Price, got.Price)
-	require.Equal(t, o.Quantity, got.Quantity)
+	require.Equal(t, o.Price.Units, got.Price.Units)
+	require.Equal(t, o.Price.CurrencyCode, got.Price.CurrencyCode)
+	require.Equal(t, o.Quantity.Value, got.Quantity.Value)
 	require.Equal(t, o.Status, got.Status)
 }
 

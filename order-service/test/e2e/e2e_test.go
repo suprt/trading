@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/genproto/googleapis/type/decimal"
+	"google.golang.org/genproto/googleapis/type/money"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -34,13 +36,12 @@ func TestE2E_CreateOrder_Success(t *testing.T) {
 	env := setupTestServer(t, []domain.Role{domain.RoleUser}, defaultMarkets(), 100)
 	defer env.cleanup()
 
-	price := int64(60000)
 	resp, err := env.client.CreateOrder(authCtx(t, userID, []string{"USER"}), &orderv1.CreateOrderRequest{
 		MarketId: string(marketID),
 		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
 		Type:     orderv1.OrderType_ORDER_TYPE_LIMIT,
-		Price:    &price,
-		Quantity: 2,
+		Price:    &money.Money{CurrencyCode: "USDT", Units: 60000},
+		Quantity: &decimal.Decimal{Value: "2"},
 	})
 	require.NoError(t, err)
 	require.Equal(t, orderv1.OrderStatus_ORDER_STATUS_CREATED, resp.Order.Status)
@@ -61,7 +62,7 @@ func TestE2E_CreateOrder_RejectedNoRole(t *testing.T) {
 		MarketId: string(marketID),
 		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
 		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: 1,
+		Quantity: &decimal.Decimal{Value: "1"},
 	})
 	require.NoError(t, err)
 	require.Equal(t, orderv1.OrderStatus_ORDER_STATUS_REJECTED, resp.Order.Status)
@@ -75,7 +76,7 @@ func TestE2E_CreateOrder_MarketNotFound(t *testing.T) {
 		MarketId: "00000000-0000-0000-0000-000000000099",
 		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
 		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: 1,
+		Quantity: &decimal.Decimal{Value: "1"},
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.NotFound, status.Code(err))
@@ -89,7 +90,7 @@ func TestE2E_CreateOrder_Unauthenticated(t *testing.T) {
 		MarketId: string(marketID),
 		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
 		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: 1,
+		Quantity: &decimal.Decimal{Value: "1"},
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.Unauthenticated, status.Code(err))
@@ -104,7 +105,7 @@ func TestE2E_CreateThenCancel(t *testing.T) {
 		MarketId: string(marketID),
 		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
 		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: 1,
+		Quantity: &decimal.Decimal{Value: "1"},
 	})
 	require.NoError(t, err)
 	require.Equal(t, orderv1.OrderStatus_ORDER_STATUS_CREATED, created.Order.Status)
@@ -130,7 +131,7 @@ func TestE2E_CancelOrder_Forbidden(t *testing.T) {
 		MarketId: string(marketID),
 		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
 		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: 1,
+		Quantity: &decimal.Decimal{Value: "1"},
 	})
 	require.NoError(t, err)
 
@@ -149,7 +150,7 @@ func TestE2E_GetOrder_Forbidden(t *testing.T) {
 		MarketId: string(marketID),
 		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
 		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: 1,
+		Quantity: &decimal.Decimal{Value: "1"},
 	})
 	require.NoError(t, err)
 
@@ -170,7 +171,7 @@ func TestE2E_ListOrders(t *testing.T) {
 			MarketId: string(marketID),
 			Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
 			Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-			Quantity: 1,
+			Quantity: &decimal.Decimal{Value: "1"},
 		})
 		require.NoError(t, err)
 	}
@@ -178,6 +179,22 @@ func TestE2E_ListOrders(t *testing.T) {
 	out, err := env.client.ListOrders(ctx, &orderv1.ListOrdersRequest{PageSize: 10})
 	require.NoError(t, err)
 	require.Len(t, out.Orders, 3)
+}
+
+func TestE2E_CreateOrder_InvalidPrice(t *testing.T) {
+	env := setupTestServer(t, []domain.Role{domain.RoleUser}, defaultMarkets(), 100)
+	defer env.cleanup()
+
+	ctx := authCtx(t, userID, []string{"USER"})
+	_, err := env.client.CreateOrder(ctx, &orderv1.CreateOrderRequest{
+		MarketId: string(marketID),
+		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
+		Type:     orderv1.OrderType_ORDER_TYPE_LIMIT,
+		Price:    &money.Money{Units: 0}, // 0 для LIMIT
+		Quantity: &decimal.Decimal{Value: "1"},
+	})
+	require.Error(t, err)
+	assert.Equal(t, codes.InvalidArgument, status.Code(err))
 }
 
 func TestE2E_ListOrders_InvalidPageToken(t *testing.T) {
@@ -201,7 +218,7 @@ func TestE2E_ListOrders_AdminFilterByUser(t *testing.T) {
 			MarketId: string(marketID),
 			Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
 			Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-			Quantity: 1,
+			Quantity: &decimal.Decimal{Value: "1"},
 		})
 		require.NoError(t, err)
 	}
@@ -226,7 +243,7 @@ func TestE2E_GetOrder_AdminCanSeeOthers(t *testing.T) {
 		MarketId: string(marketID),
 		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
 		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: 1,
+		Quantity: &decimal.Decimal{Value: "1"},
 	})
 	require.NoError(t, err)
 

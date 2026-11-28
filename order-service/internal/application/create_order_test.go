@@ -35,19 +35,20 @@ func TestCreateOrder_LimitSuccess(t *testing.T) {
 		MarketID: "market-1",
 		Side:     domain.OrderSideBuy,
 		Type:     domain.OrderTypeLimit,
-		Price:    ptr(int64(60000)),
-		Quantity: 2,
+		Price:    usdt(60000, 0), // <-- новый формат
+		Quantity: dec("2.5"),     // <-- новый формат
 	})
 	require.NoError(t, err)
 	require.Equal(t, domain.OrderStatusCreated, out.Order.Status)
-	require.Equal(t, int64(60000), out.Order.Price)
-	require.Equal(t, int64(2), out.Order.Quantity)
+
+	// Проверки
+	require.Equal(t, int64(60000), out.Order.Price.Units)
+	require.Equal(t, "2.5", out.Order.Quantity.Value)
 
 	_, ok := repo.orders["order-1"]
 	require.True(t, ok)
 }
-
-func TestCreateOrder_MarketPriceZero(t *testing.T) {
+func TestCreateOrder_MarketPriceNil(t *testing.T) {
 	_, _, _, uc := setupCreateOrderTest()
 	ctx := auth.WithUserID(context.Background(), "user-1")
 
@@ -55,10 +56,10 @@ func TestCreateOrder_MarketPriceZero(t *testing.T) {
 		MarketID: "market-1",
 		Side:     domain.OrderSideBuy,
 		Type:     domain.OrderTypeMarket,
-		Quantity: 2,
+		Quantity: dec("2"),
 	})
 	require.NoError(t, err)
-	require.Equal(t, int64(0), out.Order.Price) // MARKET → price 0
+	require.Nil(t, out.Order.Price) // для MARKET price = nil
 }
 
 func TestCreateOrder_MarketIgnoresPrice(t *testing.T) {
@@ -69,39 +70,11 @@ func TestCreateOrder_MarketIgnoresPrice(t *testing.T) {
 		MarketID: "market-1",
 		Side:     domain.OrderSideBuy,
 		Type:     domain.OrderTypeMarket,
-		Price:    ptr(int64(60000)), // передан, но должен игнорироваться
-		Quantity: 2,
+		Price:    usdt(60000, 0), // передан, но должен игнорироваться
+		Quantity: dec("2"),
 	})
 	require.NoError(t, err)
-	require.Equal(t, int64(0), out.Order.Price)
-}
-
-func TestCreateOrder_LimitWithoutPrice(t *testing.T) {
-	_, _, _, uc := setupCreateOrderTest()
-	ctx := auth.WithUserID(context.Background(), "user-1")
-
-	_, err := uc.CreateOrder(ctx, dto.CreateOrderInput{
-		MarketID: "market-1",
-		Side:     domain.OrderSideBuy,
-		Type:     domain.OrderTypeLimit,
-		Price:    nil,
-		Quantity: 2,
-	})
-	require.ErrorIs(t, err, er.ErrInvalidPrice)
-}
-
-func TestCreateOrder_LimitZeroPrice(t *testing.T) {
-	_, _, _, uc := setupCreateOrderTest()
-	ctx := auth.WithUserID(context.Background(), "user-1")
-
-	_, err := uc.CreateOrder(ctx, dto.CreateOrderInput{
-		MarketID: "market-1",
-		Side:     domain.OrderSideBuy,
-		Type:     domain.OrderTypeLimit,
-		Price:    ptr(int64(0)),
-		Quantity: 2,
-	})
-	require.ErrorIs(t, err, er.ErrInvalidPrice)
+	require.Nil(t, out.Order.Price)
 }
 
 func TestCreateOrder_MarketNotFound(t *testing.T) {
@@ -113,7 +86,7 @@ func TestCreateOrder_MarketNotFound(t *testing.T) {
 		MarketID: "missing",
 		Side:     domain.OrderSideBuy,
 		Type:     domain.OrderTypeMarket,
-		Quantity: 1,
+		Quantity: dec("1"),
 	})
 	require.ErrorIs(t, err, er.ErrMarketNotFound)
 	require.Empty(t, repo.orders) // заказ не создан
@@ -129,7 +102,7 @@ func TestCreateOrder_RejectedNoRole(t *testing.T) {
 		MarketID: "market-1",
 		Side:     domain.OrderSideBuy,
 		Type:     domain.OrderTypeMarket,
-		Quantity: 1,
+		Quantity: dec("1"),
 	})
 	require.NoError(t, err)
 	require.Equal(t, domain.OrderStatusRejected, out.Order.Status)
@@ -147,7 +120,7 @@ func TestCreateOrder_NoAuth(t *testing.T) {
 		MarketID: "market-1",
 		Side:     domain.OrderSideBuy,
 		Type:     domain.OrderTypeMarket,
-		Quantity: 1,
+		Quantity: dec("1"),
 	})
 	require.ErrorIs(t, err, er.ErrUnauthenticated)
 }
