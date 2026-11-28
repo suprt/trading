@@ -9,7 +9,6 @@ import (
 	"github.com/joho/godotenv"
 	"github.com/redis/go-redis/v9"
 	userv1 "github.com/suprt/trading/proto/user/v1"
-	"github.com/suprt/trading/shared/bootstrap"
 	sharedconfig "github.com/suprt/trading/shared/config"
 	"github.com/suprt/trading/shared/db"
 	"github.com/suprt/trading/shared/grpcServer"
@@ -320,7 +319,7 @@ func Start() {
 		"log_level", cfg.Log.Level,
 		"log_format", cfg.Log.Format,
 	)
-	bootstrap.NewApp(
+	fx.New(
 		fx.Provide(func() *zap.Logger {
 			return zapLogger
 		}),
