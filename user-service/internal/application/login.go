@@ -48,6 +48,8 @@ func NewLoginUseCase(
 	}
 }
 
+const dummyHash = "$2a$14$Y1h4TLCDNO0vfZKBm9VEH.U1OdRIV/8Zz.1p1Jc2jLeoAbxdIdwc2"
+
 func (l *LoginUseCase) Login(ctx context.Context, in dto.LoginInput) (*dto.LoginOutput, error) {
 	var user *domain.User
 	var access domain.AccessToken
@@ -58,6 +60,7 @@ func (l *LoginUseCase) Login(ctx context.Context, in dto.LoginInput) (*dto.Login
 		user, err = l.users.GetByEmail(ctx, in.Email)
 		//TODO: фиктивный compare для равного времени отклика
 		if err != nil {
+			_ = l.hasher.Compare(dummyHash, in.Password)
 			if errors.Is(err, er.ErrUserNotFound) {
 				return er.ErrInvalidCredentials
 			}
