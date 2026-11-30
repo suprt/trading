@@ -17,7 +17,7 @@ func TestE2E_ViewMarkets_Authorized(t *testing.T) {
 	client, cleanup := setupTestServer(t, []string{"USER"})
 	defer cleanup()
 
-	out, err := client.ViewMarkets(authCtx(t, "user-1", []string{"USER"}), &spotv1.ViewMarketsRequest{})
+	out, err := client.ViewMarkets(authCtx(t, "user-1", []string{"USER"}), &spotv1.ViewMarketsRequest{PageSize: 20})
 	require.NoError(t, err)
 	require.NotEmpty(t, out.Markets)
 	// SOL/USDT требует TRADER — USER его не видит
@@ -30,7 +30,7 @@ func TestE2E_ViewMarkets_Trader(t *testing.T) {
 	client, cleanup := setupTestServer(t, []string{"TRADER"})
 	defer cleanup()
 
-	out, err := client.ViewMarkets(authCtx(t, "trader-1", []string{"TRADER"}), &spotv1.ViewMarketsRequest{})
+	out, err := client.ViewMarkets(authCtx(t, "trader-1", []string{"TRADER"}), &spotv1.ViewMarketsRequest{PageSize: 20})
 	require.NoError(t, err)
 
 	names := make([]string, len(out.Markets))
@@ -46,7 +46,7 @@ func TestE2E_ViewMarkets_Unauthenticated(t *testing.T) {
 	defer cleanup()
 
 	// без токена — Unauthenticated (ViewMarkets больше не в whitelist)
-	_, err := client.ViewMarkets(context.Background(), &spotv1.ViewMarketsRequest{})
+	_, err := client.ViewMarkets(context.Background(), &spotv1.ViewMarketsRequest{PageSize: 20})
 	require.Error(t, err)
 	assert.Equal(t, codes.Unauthenticated, status.Code(err))
 }
@@ -56,7 +56,7 @@ func TestE2E_GetMarket_Public(t *testing.T) {
 	defer cleanup()
 
 	// GetMarket в whitelist — без токена
-	out, err := client.ViewMarkets(authCtx(t, "user-1", []string{"USER"}), &spotv1.ViewMarketsRequest{})
+	out, err := client.ViewMarkets(authCtx(t, "user-1", []string{"USER"}), &spotv1.ViewMarketsRequest{PageSize: 20})
 	require.NoError(t, err)
 	require.NotEmpty(t, out.Markets)
 

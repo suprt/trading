@@ -8,7 +8,7 @@ import (
 )
 
 type MarketRepository interface {
-	List(ctx context.Context) ([]*domain.Market, error)
+	List(ctx context.Context, limit int, afterCreatedAt time.Time, afterID domain.MarketID) ([]*domain.Market, error)
 	GetByID(ctx context.Context, id domain.MarketID) (*domain.Market, error)
 	GetByName(ctx context.Context, name string) (*domain.Market, error)
 	Create(ctx context.Context, m *domain.Market) error

@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/suprt/trading/spot-service/internal/core/domain"
 	"github.com/suprt/trading/spot-service/internal/core/dto"
@@ -24,11 +25,32 @@ func (uc *ListAllMarketsUseCase) ListAllMarkets(ctx context.Context, in dto.List
 		return nil, er.ErrForbidden
 	}
 
-	all, err := uc.markets.List(ctx)
+	limit := int(in.PageSize)
+	if limit <= 0 {
+		limit = 20
+	}
+
+	var afterCreatedAt time.Time
+	var afterID domain.MarketID
+	if in.PageToken != "" {
+		var err error
+		afterCreatedAt, afterID, err = decode(in.PageToken)
+		if err != nil {
+			return nil, er.ErrInvalidPageToken
+		}
+	}
+
+	all, err := uc.markets.List(ctx, limit+1, afterCreatedAt, afterID)
 	if err != nil {
 		return nil, err
 	}
 
+	var nextPageToken string
+	if len(all) > limit {
+		all = all[:limit]
+		last := all[len(all)-1]
+		nextPageToken = encode(last.CreatedAt, last.ID)
+	}
 	var result []*domain.Market
 	for _, m := range all {
 		if !in.IncludeDeleted && m.DeletedAt != nil {
@@ -40,5 +62,5 @@ func (uc *ListAllMarketsUseCase) ListAllMarkets(ctx context.Context, in dto.List
 		result = append(result, m)
 	}
 
-	return &dto.ListAllMarketsOutput{Markets: result}, nil
+	return &dto.ListAllMarketsOutput{Markets: result, NextPageToken: nextPageToken}, nil
 }

@@ -6,11 +6,9 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/suprt/trading/spot-service/internal/application"
 	"github.com/suprt/trading/spot-service/internal/core/auth"
 	"github.com/suprt/trading/spot-service/internal/core/domain"
-	er "github.com/suprt/trading/spot-service/internal/core/errors"
-
-	"github.com/suprt/trading/spot-service/internal/application"
 	"github.com/suprt/trading/spot-service/internal/core/dto"
 )
 
@@ -64,11 +62,4 @@ func TestViewMarkets_Deleted(t *testing.T) {
 	out, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{CallerRoles: []domain.Role{domain.RoleUser}})
 	require.NoError(t, err)
 	require.ElementsMatch(t, []string{"ACTIVE"}, marketNames(out.Markets))
-}
-func TestViewMarkets_NoRoles(t *testing.T) {
-	repo := newMockMarketRepo()
-	uc := application.NewViewMarketsUseCase(repo)
-
-	_, err := uc.ViewMarkets(context.Background(), dto.ViewMarketsInput{})
-	require.ErrorIs(t, err, er.ErrUnauthenticated)
 }

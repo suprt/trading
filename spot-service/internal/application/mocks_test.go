@@ -24,7 +24,7 @@ func newMockMarketRepo() *mockMarketRepo {
 	return &mockMarketRepo{markets: make(map[domain.MarketID]*domain.Market)}
 }
 
-func (m *mockMarketRepo) List(_ context.Context) ([]*domain.Market, error) {
+func (m *mockMarketRepo) List(_ context.Context, _ int, _ time.Time, _ domain.MarketID) ([]*domain.Market, error) {
 	var result []*domain.Market
 	for _, mk := range m.markets {
 		// В реальном репо List возвращает все (декоратор/юзкейс фильтрует)

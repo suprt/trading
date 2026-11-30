@@ -26,7 +26,10 @@ func (h *Handler) ViewMarkets(ctx context.Context, req *spotv1.ViewMarketsReques
 		return nil, mapError(er.ErrUnauthenticated)
 	}
 
-	out, err := h.spotService.ViewMarkets(ctx, dto.ViewMarketsInput{CallerRoles: callerRoles})
+	out, err := h.spotService.ViewMarkets(ctx, dto.ViewMarketsInput{
+		CallerRoles: callerRoles,
+		PageSize:    req.GetPageSize(),
+		PageToken:   req.GetPageToken()})
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -35,7 +38,7 @@ func (h *Handler) ViewMarkets(ctx context.Context, req *spotv1.ViewMarketsReques
 	for i, market := range out.Markets {
 		markets[i] = marketToProto(market)
 	}
-	return &spotv1.ViewMarketsResponse{Markets: markets}, nil
+	return &spotv1.ViewMarketsResponse{Markets: markets, NextPageToken: out.NextPageToken}, nil
 }
 
 func (h *Handler) GetMarket(ctx context.Context, req *spotv1.GetMarketRequest) (*spotv1.GetMarketResponse, error) {
@@ -134,6 +137,8 @@ func (h *Handler) ListAllMarkets(ctx context.Context, req *spotv1.ListAllMarkets
 		CallerRoles:     callerRoles,
 		IncludeDeleted:  req.IncludeDeleted,
 		IncludeDisabled: req.IncludeDisabled,
+		PageSize:        req.GetPageSize(),
+		PageToken:       req.GetPageToken(),
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -143,5 +148,5 @@ func (h *Handler) ListAllMarkets(ctx context.Context, req *spotv1.ListAllMarkets
 	for i, m := range out.Markets {
 		markets[i] = marketToProto(m)
 	}
-	return &spotv1.ListAllMarketsResponse{Markets: markets}, nil
+	return &spotv1.ListAllMarketsResponse{Markets: markets, NextPageToken: out.NextPageToken}, nil
 }

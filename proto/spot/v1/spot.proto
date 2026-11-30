@@ -31,10 +31,12 @@ service SpotInstrumentService {
 }
 
 message ViewMarketsRequest {
-
+  int32 page_size = 1 [(buf.validate.field).int32 = {gte: 1, lte:100}];
+  string page_token = 2 [(buf.validate.field).string.max_len = 256];
 }
 message ViewMarketsResponse {
   repeated Market markets = 1;
+  string next_page_token = 2;
 }
 
 message GetMarketRequest {
@@ -92,8 +94,11 @@ message DeleteMarketResponse {}
 message ListAllMarketsRequest {
   bool include_deleted  = 1;
   bool include_disabled = 2;
+  int32 page_size = 3 [(buf.validate.field).int32 = {gte: 1, lte:100}];
+  string page_token = 4 [(buf.validate.field).string.max_len = 256];
 }
 
 message ListAllMarketsResponse {
   repeated Market markets = 1;
+  string next_page_token = 2;
 }

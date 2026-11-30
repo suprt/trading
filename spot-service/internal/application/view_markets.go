@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"time"
 
 	"github.com/suprt/trading/spot-service/internal/core/domain"
 	"github.com/suprt/trading/spot-service/internal/core/dto"
@@ -18,14 +19,31 @@ func NewViewMarketsUseCase(markets outbound.MarketRepository) *ViewMarketsUseCas
 }
 
 func (uc *ViewMarketsUseCase) ViewMarkets(ctx context.Context, in dto.ViewMarketsInput) (*dto.ViewMarketsOutput, error) {
-
-	if len(in.CallerRoles) == 0 {
-		return nil, er.ErrUnauthenticated
+	limit := int(in.PageSize)
+	if limit<=0{
+		limit = 20
 	}
 
-	all, err := uc.markets.List(ctx)
+	var afterCreatedAt time.Time
+	var afterID domain.MarketID
+	if in.PageToken != ""{
+		var err error
+		afterCreatedAt, afterID, err = decode(in.PageToken)
+		if err != nil {
+			return nil, er.ErrInvalidPageToken
+		}
+	}
+
+
+	all, err := uc.markets.List(ctx, limit+1, afterCreatedAt, afterID)
 	if err != nil {
 		return nil, err
+	}
+	var nextPageToken string
+	if len(all)>limit{
+		all =  all[:limit]
+		last := all[len(all)-1]
+		nextPageToken = encode(last.CreatedAt, last.ID)
 	}
 
 	var result []*domain.Market
@@ -34,5 +52,6 @@ func (uc *ViewMarketsUseCase) ViewMarkets(ctx context.Context, in dto.ViewMarket
 			result = append(result, market)
 		}
 	}
-	return &dto.ViewMarketsOutput{Markets: result}, nil
+
+	return &dto.ViewMarketsOutput{Markets: result, NextPageToken: nextPageToken}, nil
 }

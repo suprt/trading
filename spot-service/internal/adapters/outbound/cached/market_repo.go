@@ -18,14 +18,14 @@ func NewMarketRepo(next outbound.MarketRepository, cache outbound.MarketCache, r
 	return &MarketRepo{next: next, cache: cache, reporter: reporter}
 }
 
-func (r *MarketRepo) List(ctx context.Context) ([]*domain.Market, error) {
+func (r *MarketRepo) List(ctx context.Context, limit int, afterCreatedAt time.Time, afterID domain.MarketID) ([]*domain.Market, error) {
 	locked, err := r.cache.IsLocked(ctx)
 	if err != nil {
 		r.reporter.Report(ctx, err, map[string]string{"op": "cache_is_locked"})
 		locked = true
 	}
 	if locked {
-		return r.next.List(ctx)
+		return r.next.List(ctx, limit, afterCreatedAt, afterID)
 	}
 
 	cached, err := r.cache.GetList(ctx)
@@ -35,7 +35,7 @@ func (r *MarketRepo) List(ctx context.Context) ([]*domain.Market, error) {
 		return cached, nil
 	}
 
-	markets, err := r.next.List(ctx)
+	markets, err := r.next.List(ctx, limit, afterCreatedAt, afterID)
 	if err != nil {
 		return nil, err
 	}
@@ -116,15 +116,13 @@ func (r *MarketRepo) invalidate(ctx context.Context, id domain.MarketID) {
 		r.reporter.Report(ctx, err, map[string]string{"op": "cache_acquire_lock"})
 	}
 
-		defer func() {
-			if isLocked{
+	defer func() {
+		if isLocked {
 			if err := r.cache.ReleaseLock(ctx); err != nil {
 				r.reporter.Report(ctx, err, map[string]string{"op": "cache_release_lock"})
 			}
-			}
-		}()
-
-
+		}
+	}()
 
 	if err := r.cache.InvalidateByID(ctx, id); err != nil {
 		r.reporter.Report(ctx, err, map[string]string{

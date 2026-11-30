@@ -39,14 +39,27 @@ func scanMarket(row pgx.Row) (*domain.Market, error) {
 	return &m, nil
 }
 
-func (r *MarketRepo) List(ctx context.Context) ([]*domain.Market, error) {
+func (r *MarketRepo) List(ctx context.Context, limit int, afterCreatedAt time.Time, afterID domain.MarketID) ([]*domain.Market, error) {
 	db := shareddb.DBFromContext(ctx, r.pool)
 
-	rows, err := db.Query(ctx, `
+	var rows pgx.Rows
+	var err error
+
+	if afterID == "" {
+		rows, err = db.Query(ctx, `
 			SELECT id, name, required_roles, enabled, deleted_at, created_at, updated_at
 			FROM markets
-			ORDER BY created_at DESC
-			`)
+			ORDER BY created_at DESC, id DESC
+			LIMIT $1`, limit)
+	} else {
+		rows, err = db.Query(ctx, `
+			SELECT id, name, required_roles, enabled, deleted_at, created_at, updated_at
+			FROM markets
+			WHERE (created_at, id) < ($1, $2)
+			ORDER BY created_at DESC, id DESC
+			LIMIT $3`, afterCreatedAt, afterID, limit)
+	}
+
 	if err != nil {
 		return nil, err
 	}

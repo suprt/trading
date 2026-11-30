@@ -8,8 +8,11 @@ type ListAllMarketsInput struct {
 	CallerRoles     []domain.Role
 	IncludeDeleted  bool
 	IncludeDisabled bool
+	PageSize        int32
+	PageToken       string
 }
 
 type ListAllMarketsOutput struct {
-	Markets []*domain.Market
+	Markets       []*domain.Market
+	NextPageToken string
 }
