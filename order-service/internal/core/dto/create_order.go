@@ -7,11 +7,13 @@ import (
 )
 
 type CreateOrderInput struct {
-	MarketID domain.MarketID
-	Side     domain.OrderSide
-	Type     domain.OrderType
-	Price    *money.Money
-	Quantity *decimal.Decimal
+	CallerID    domain.UserID
+	CallerRoles []domain.Role
+	MarketID    domain.MarketID
+	Side        domain.OrderSide
+	Type        domain.OrderType
+	Price       *money.Money
+	Quantity    *decimal.Decimal
 }
 
 type CreateOrderOutput struct {

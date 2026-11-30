@@ -3,7 +3,9 @@ package dto
 import "github.com/suprt/trading/order-service/internal/core/domain"
 
 type CancelOrderInput struct {
-	OrderID domain.OrderID
+	CallerID    domain.UserID
+	CallerRoles []domain.Role
+	OrderID     domain.OrderID
 }
 
 type CancelOrderOutput struct {

@@ -8,15 +8,15 @@ const (
 	RoleAdmin  Role = "ADMIN"
 )
 
-func RoleIncludes(r Role, other Role) bool {
-	if r == other {
+func RoleIncludes(userRole Role, required Role) bool {
+	if userRole == required {
 		return true
 	}
-	switch r {
+	switch userRole {
 	case RoleAdmin:
-		return other == RoleTrader || other == RoleUser
+		return required == RoleTrader || required == RoleUser
 	case RoleTrader:
-		return other == RoleUser
+		return required == RoleUser
 	}
 	return false
 }

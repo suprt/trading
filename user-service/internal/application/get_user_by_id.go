@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/suprt/trading/user-service/internal/core/auth"
 	"github.com/suprt/trading/user-service/internal/core/domain"
 	"github.com/suprt/trading/user-service/internal/core/dto"
 	er "github.com/suprt/trading/user-service/internal/core/errors"
@@ -20,12 +19,9 @@ func NewGetUserByIDUseCase(users outbound.UserRepository) *GetUserByIDUseCase {
 }
 
 func (uc *GetUserByIDUseCase) GetUserByID(ctx context.Context, in dto.GetUserByIDInput) (*dto.GetUserByIDOutput, error) {
-	callerID, ok := auth.UserIDFromContext(ctx)
-	if !ok {
-		return nil, er.ErrUnauthenticated
-	}
+
 	var target *domain.User
-	caller, err := uc.users.GetByID(ctx, callerID)
+	caller, err := uc.users.GetByID(ctx, in.CallerID)
 	if err != nil {
 		if errors.Is(err, er.ErrUserNotFound) {
 			return nil, er.ErrUnauthenticated

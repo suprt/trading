@@ -3,8 +3,10 @@ package grpc
 import (
 	"context"
 
+	"github.com/suprt/trading/order-service/internal/core/auth"
 	"github.com/suprt/trading/order-service/internal/core/domain"
 	"github.com/suprt/trading/order-service/internal/core/dto"
+	er "github.com/suprt/trading/order-service/internal/core/errors"
 	"github.com/suprt/trading/order-service/internal/core/ports/inbound"
 	orderv1 "github.com/suprt/trading/proto/order/v1"
 )
@@ -19,6 +21,14 @@ func New(orderService inbound.OrderService) *Handler {
 }
 
 func (h *Handler) CreateOrder(ctx context.Context, req *orderv1.CreateOrderRequest) (*orderv1.CreateOrderResponse, error) {
+	callerID, ok := auth.UserIDFromContext(ctx)
+	if !ok {
+		return nil, mapError(er.ErrUnauthenticated)
+	}
+	callerRoles, ok := auth.RolesFromContext(ctx)
+	if !ok {
+		return nil, mapError(er.ErrUnauthenticated)
+	}
 	side, err := sideFromProto(req.GetSide())
 	if err != nil {
 		return nil, mapError(err)
@@ -29,11 +39,13 @@ func (h *Handler) CreateOrder(ctx context.Context, req *orderv1.CreateOrderReque
 	}
 
 	out, err := h.orderService.CreateOrder(ctx, dto.CreateOrderInput{
-		MarketID: domain.MarketID(req.GetMarketId()),
-		Side:     side,
-		Type:     orderType,
-		Price:    req.Price,
-		Quantity: req.GetQuantity(),
+		CallerID:    callerID,
+		CallerRoles: callerRoles,
+		MarketID:    domain.MarketID(req.GetMarketId()),
+		Side:        side,
+		Type:        orderType,
+		Price:       req.Price,
+		Quantity:    req.GetQuantity(),
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -42,8 +54,18 @@ func (h *Handler) CreateOrder(ctx context.Context, req *orderv1.CreateOrderReque
 }
 
 func (h *Handler) GetOrder(ctx context.Context, req *orderv1.GetOrderRequest) (*orderv1.GetOrderResponse, error) {
+	callerID, ok := auth.UserIDFromContext(ctx)
+	if !ok {
+		return nil, mapError(er.ErrUnauthenticated)
+	}
+	callerRoles, ok := auth.RolesFromContext(ctx)
+	if !ok {
+		return nil, mapError(er.ErrUnauthenticated)
+	}
 	out, err := h.orderService.GetOrder(ctx, dto.GetOrderInput{
-		OrderID: domain.OrderID(req.GetOrderId()),
+		CallerID:    callerID,
+		CallerRoles: callerRoles,
+		OrderID:     domain.OrderID(req.GetOrderId()),
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -52,8 +74,18 @@ func (h *Handler) GetOrder(ctx context.Context, req *orderv1.GetOrderRequest) (*
 }
 
 func (h *Handler) CancelOrder(ctx context.Context, req *orderv1.CancelOrderRequest) (*orderv1.CancelOrderResponse, error) {
+	callerID, ok := auth.UserIDFromContext(ctx)
+	if !ok {
+		return nil, mapError(er.ErrUnauthenticated)
+	}
+	callerRoles, ok := auth.RolesFromContext(ctx)
+	if !ok {
+		return nil, mapError(er.ErrUnauthenticated)
+	}
 	out, err := h.orderService.CancelOrder(ctx, dto.CancelOrderInput{
-		OrderID: domain.OrderID(req.GetOrderId()),
+		CallerID:    callerID,
+		CallerRoles: callerRoles,
+		OrderID:     domain.OrderID(req.GetOrderId()),
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -62,9 +94,19 @@ func (h *Handler) CancelOrder(ctx context.Context, req *orderv1.CancelOrderReque
 }
 
 func (h *Handler) ListOrders(ctx context.Context, req *orderv1.ListOrdersRequest) (*orderv1.ListOrdersResponse, error) {
+	callerID, ok := auth.UserIDFromContext(ctx)
+	if !ok {
+		return nil, mapError(er.ErrUnauthenticated)
+	}
+	callerRoles, ok := auth.RolesFromContext(ctx)
+	if !ok {
+		return nil, mapError(er.ErrUnauthenticated)
+	}
 	in := dto.ListOrdersInput{
-		PageSize:  req.GetPageSize(),
-		PageToken: req.GetPageToken(),
+		CallerID:    callerID,
+		CallerRoles: callerRoles,
+		PageSize:    req.GetPageSize(),
+		PageToken:   req.GetPageToken(),
 	}
 	if req.UserId != nil {
 		uid := domain.UserID(req.GetUserId())

@@ -12,7 +12,6 @@ type ctxKey int
 const (
 	userIDKey ctxKey = iota
 	rolesKey
-	isAdminKey
 )
 
 func WithUserID(ctx context.Context, id domain.UserID) context.Context {
@@ -24,26 +23,16 @@ func UserIDFromContext(ctx context.Context) (domain.UserID, bool) {
 	return id, ok
 }
 
-func WithIsAdmin(ctx context.Context, isAdmin bool) context.Context {
-	return context.WithValue(ctx, isAdminKey, isAdmin)
-}
-
-func IsAdminFromContext(ctx context.Context) bool {
-	v, _ := ctx.Value(isAdminKey).(bool)
-	return v
-}
-
-func WithRoles(ctx context.Context, roles []string) context.Context {
+func WithRoles(ctx context.Context, roles []domain.Role) context.Context {
 	return context.WithValue(ctx, rolesKey, roles)
 }
-
-func RolesFromContext(ctx context.Context) ([]string, bool) {
-	roles, ok := ctx.Value(rolesKey).([]string)
+func RolesFromContext(ctx context.Context) ([]domain.Role, bool) {
+	roles, ok := ctx.Value(rolesKey).([]domain.Role)
 	return roles, ok
 }
 
-func CategoryFromRoles(roles []string) string {
-	if slices.Contains(roles, "TRADER") {
+func CategoryFromRoles(roles []domain.Role) string {
+	if slices.Contains(roles, domain.RoleTrader) {
 		return "premium"
 	}
 	return "basic"

@@ -2,8 +2,10 @@ package interceptors
 
 import (
 	"context"
+	"slices"
 
 	"github.com/suprt/trading/order-service/internal/core/auth"
+	"github.com/suprt/trading/order-service/internal/core/domain"
 )
 
 // AuthInfo реализует интерфейс AuthInfo для RateLimiter
@@ -14,7 +16,8 @@ func NewAuthInfo() *AuthInfo {
 }
 
 func (a *AuthInfo) IsAdmin(ctx context.Context) bool {
-	return auth.IsAdminFromContext(ctx)
+	roles, _ := auth.RolesFromContext(ctx)
+	return slices.Contains(roles, domain.RoleAdmin)
 }
 
 func (a *AuthInfo) Category(ctx context.Context) (string, bool) {

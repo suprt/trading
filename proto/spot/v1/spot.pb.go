@@ -8,7 +8,7 @@ package spotv1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
-	v1 "github.com/suprt/trading/proto/user/v1"
+	v1 "github.com/suprt/trading/proto/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -28,7 +28,7 @@ type Market struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MarketId      string                 `protobuf:"bytes,1,opt,name=market_id,json=marketId,proto3" json:"market_id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	RequiredRoles []v1.Role              `protobuf:"varint,3,rep,packed,name=required_roles,json=requiredRoles,proto3,enum=user.v1.Role" json:"required_roles,omitempty"`
+	RequiredRoles []v1.Role              `protobuf:"varint,3,rep,packed,name=required_roles,json=requiredRoles,proto3,enum=common.v1.Role" json:"required_roles,omitempty"`
 	Enabled       bool                   `protobuf:"varint,4,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
@@ -288,7 +288,7 @@ type CreateMarketRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// TODO: валидация на соответствие названия рынка шаблону "BTC/USDT"
-	RequiredRoles []v1.Role `protobuf:"varint,2,rep,packed,name=required_roles,json=requiredRoles,proto3,enum=user.v1.Role" json:"required_roles,omitempty"`
+	RequiredRoles []v1.Role `protobuf:"varint,2,rep,packed,name=required_roles,json=requiredRoles,proto3,enum=common.v1.Role" json:"required_roles,omitempty"`
 	Enabled       bool      `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -496,7 +496,7 @@ func (x *UpdateMarketDetailsResponse) GetMarket() *Market {
 type UpdateMarketRolesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MarketId      string                 `protobuf:"bytes,1,opt,name=market_id,json=marketId,proto3" json:"market_id,omitempty"`
-	RequiredRoles []v1.Role              `protobuf:"varint,2,rep,packed,name=required_roles,json=requiredRoles,proto3,enum=user.v1.Role" json:"required_roles,omitempty"`
+	RequiredRoles []v1.Role              `protobuf:"varint,2,rep,packed,name=required_roles,json=requiredRoles,proto3,enum=common.v1.Role" json:"required_roles,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -769,11 +769,11 @@ var File_spot_v1_spot_proto protoreflect.FileDescriptor
 
 const file_spot_v1_spot_proto_rawDesc = "" +
 	"\n" +
-	"\x12spot/v1/spot.proto\x12\aspot.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x12user/v1/user.proto\"\xc4\x02\n" +
+	"\x12spot/v1/spot.proto\x12\aspot.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16common/v1/common.proto\"\xc6\x02\n" +
 	"\x06Market\x12%\n" +
 	"\tmarket_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bmarketId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x124\n" +
-	"\x0erequired_roles\x18\x03 \x03(\x0e2\r.user.v1.RoleR\rrequiredRoles\x12\x18\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x126\n" +
+	"\x0erequired_roles\x18\x03 \x03(\x0e2\x0f.common.v1.RoleR\rrequiredRoles\x12\x18\n" +
 	"\aenabled\x18\x04 \x01(\bR\aenabled\x129\n" +
 	"\n" +
 	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
@@ -787,10 +787,10 @@ const file_spot_v1_spot_proto_rawDesc = "" +
 	"\x10GetMarketRequest\x12%\n" +
 	"\tmarket_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bmarketId\"<\n" +
 	"\x11GetMarketResponse\x12'\n" +
-	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"\xb4\x01\n" +
+	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"\xb6\x01\n" +
 	"\x13CreateMarketRequest\x12<\n" +
-	"\x04name\x18\x01 \x01(\tB(\xbaH%r#\x10\x012\x1f^[A-Z0-9]{2,10}/[A-Z0-9]{2,10}$R\x04name\x12E\n" +
-	"\x0erequired_roles\x18\x02 \x03(\x0e2\r.user.v1.RoleB\x0f\xbaH\f\x92\x01\t\"\a\x82\x01\x04\x10\x01 \x00R\rrequiredRoles\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB(\xbaH%r#\x10\x012\x1f^[A-Z0-9]{2,10}/[A-Z0-9]{2,10}$R\x04name\x12G\n" +
+	"\x0erequired_roles\x18\x02 \x03(\x0e2\x0f.common.v1.RoleB\x0f\xbaH\f\x92\x01\t\"\a\x82\x01\x04\x10\x01 \x00R\rrequiredRoles\x12\x18\n" +
 	"\aenabled\x18\x03 \x01(\bR\aenabled\"?\n" +
 	"\x14CreateMarketResponse\x12'\n" +
 	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"\xba\x01\n" +
@@ -802,10 +802,10 @@ const file_spot_v1_spot_proto_rawDesc = "" +
 	"\n" +
 	"\b_enabled\"F\n" +
 	"\x1bUpdateMarketDetailsResponse\x12'\n" +
-	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"\x88\x01\n" +
+	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"\x8a\x01\n" +
 	"\x18UpdateMarketRolesRequest\x12%\n" +
-	"\tmarket_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bmarketId\x12E\n" +
-	"\x0erequired_roles\x18\x02 \x03(\x0e2\r.user.v1.RoleB\x0f\xbaH\f\x92\x01\t\"\a\x82\x01\x04\x10\x01 \x00R\rrequiredRoles\"D\n" +
+	"\tmarket_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bmarketId\x12G\n" +
+	"\x0erequired_roles\x18\x02 \x03(\x0e2\x0f.common.v1.RoleB\x0f\xbaH\f\x92\x01\t\"\a\x82\x01\x04\x10\x01 \x00R\rrequiredRoles\"D\n" +
 	"\x19UpdateMarketRolesResponse\x12'\n" +
 	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"<\n" +
 	"\x13DeleteMarketRequest\x12%\n" +
@@ -855,20 +855,20 @@ var file_spot_v1_spot_proto_goTypes = []any{
 	(*DeleteMarketResponse)(nil),        // 12: spot.v1.DeleteMarketResponse
 	(*ListAllMarketsRequest)(nil),       // 13: spot.v1.ListAllMarketsRequest
 	(*ListAllMarketsResponse)(nil),      // 14: spot.v1.ListAllMarketsResponse
-	(v1.Role)(0),                        // 15: user.v1.Role
+	(v1.Role)(0),                        // 15: common.v1.Role
 	(*timestamppb.Timestamp)(nil),       // 16: google.protobuf.Timestamp
 }
 var file_spot_v1_spot_proto_depIdxs = []int32{
-	15, // 0: spot.v1.Market.required_roles:type_name -> user.v1.Role
+	15, // 0: spot.v1.Market.required_roles:type_name -> common.v1.Role
 	16, // 1: spot.v1.Market.created_at:type_name -> google.protobuf.Timestamp
 	16, // 2: spot.v1.Market.updated_at:type_name -> google.protobuf.Timestamp
 	16, // 3: spot.v1.Market.deleted_at:type_name -> google.protobuf.Timestamp
 	0,  // 4: spot.v1.ViewMarketsResponse.markets:type_name -> spot.v1.Market
 	0,  // 5: spot.v1.GetMarketResponse.market:type_name -> spot.v1.Market
-	15, // 6: spot.v1.CreateMarketRequest.required_roles:type_name -> user.v1.Role
+	15, // 6: spot.v1.CreateMarketRequest.required_roles:type_name -> common.v1.Role
 	0,  // 7: spot.v1.CreateMarketResponse.market:type_name -> spot.v1.Market
 	0,  // 8: spot.v1.UpdateMarketDetailsResponse.market:type_name -> spot.v1.Market
-	15, // 9: spot.v1.UpdateMarketRolesRequest.required_roles:type_name -> user.v1.Role
+	15, // 9: spot.v1.UpdateMarketRolesRequest.required_roles:type_name -> common.v1.Role
 	0,  // 10: spot.v1.UpdateMarketRolesResponse.market:type_name -> spot.v1.Market
 	0,  // 11: spot.v1.ListAllMarketsResponse.markets:type_name -> spot.v1.Market
 	1,  // 12: spot.v1.SpotInstrumentService.ViewMarkets:input_type -> spot.v1.ViewMarketsRequest

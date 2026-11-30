@@ -35,7 +35,7 @@ func defaultMarkets() map[domain.MarketID]*domain.Market {
 func TestE2E_CreateOrder_Success(t *testing.T) {
 	env := setupTestServer(t, []domain.Role{domain.RoleUser}, defaultMarkets(), 100)
 	defer env.cleanup()
-
+	price := &money.Money{CurrencyCode: "USDT", Units: 60000}
 	resp, err := env.client.CreateOrder(authCtx(t, userID, []string{"USER"}), &orderv1.CreateOrderRequest{
 		MarketId: string(marketID),
 		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
@@ -45,7 +45,7 @@ func TestE2E_CreateOrder_Success(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, orderv1.OrderStatus_ORDER_STATUS_CREATED, resp.Order.Status)
-	require.Equal(t, int64(60000), resp.Order.Price)
+	require.Equal(t, price, resp.Order.Price)
 }
 
 func TestE2E_CreateOrder_RejectedNoRole(t *testing.T) {

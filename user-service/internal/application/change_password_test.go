@@ -35,7 +35,6 @@ func TestChangePassword_Success(t *testing.T) {
 		PasswordHash: "old-hash",
 	})
 
-
 	_ = sessions.Save(context.Background(), &domain.RefreshSession{
 		Token:  "session-1",
 		UserID: userID,
@@ -43,18 +42,17 @@ func TestChangePassword_Success(t *testing.T) {
 
 	ctx := ctxWithUser(userID)
 
-
 	hasher := &mockHasher{hash: "new-hash"}
 	uc = application.NewChangePasswordUseCase(creds, sessions, hasher, &mockUoW{})
 
 	err := uc.ChangePassword(ctx, dto.ChangePasswordInput{
+		CallerID:        userID,
 		CurrentPassword: "old",
 		NewPassword:     "new",
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-
 
 	updatedCreds, _ := creds.GetByID(context.Background(), userID)
 	if updatedCreds.PasswordHash != "new-hash" {
@@ -80,22 +78,11 @@ func TestChangePassword_InvalidCurrentPassword(t *testing.T) {
 	uc := application.NewChangePasswordUseCase(creds, sessions, hasher, &mockUoW{})
 
 	err := uc.ChangePassword(ctxWithUser(userID), dto.ChangePasswordInput{
+		CallerID:        userID,
 		CurrentPassword: "wrong",
 		NewPassword:     "new",
 	})
 	if !errors.Is(err, er.ErrInvalidCredentials) {
 		t.Fatalf("expected ErrInvalidCredentials, got %v", err)
-	}
-}
-
-func TestChangePassword_NoAuth(t *testing.T) {
-	_, _, uc := setupChangePasswordTest()
-
-	err := uc.ChangePassword(context.Background(), dto.ChangePasswordInput{
-		CurrentPassword: "old",
-		NewPassword:     "new",
-	})
-	if !errors.Is(err, er.ErrUnauthenticated) {
-		t.Fatalf("expected ErrUnauthenticated, got %v", err)
 	}
 }

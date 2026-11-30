@@ -1,6 +1,7 @@
 package application_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -20,12 +21,12 @@ func setupUpdateMarketDetailsTest() (*mockMarketRepo, *application.UpdateMarketD
 func TestUpdateMarketDetails_Success(t *testing.T) {
 	repo, uc := setupUpdateMarketDetailsTest()
 	repo.markets["1"] = &domain.Market{ID: "1", Name: "BTC/USDT", Enabled: true}
-	ctx := ctxWithAdmin("admin-1")
 
 	newName := "BTC/USDC"
-	out, err := uc.UpdateMarketDetails(ctx, dto.UpdateMarketDetailsInput{
-		ID:   "1",
-		Name: &newName,
+	out, err := uc.UpdateMarketDetails(context.Background(), dto.UpdateMarketDetailsInput{
+		CallerRoles: []domain.Role{domain.RoleAdmin},
+		ID:          "1",
+		Name:        &newName,
 	})
 	require.NoError(t, err)
 	require.Equal(t, "BTC/USDC", out.Market.Name)
@@ -34,28 +35,31 @@ func TestUpdateMarketDetails_Success(t *testing.T) {
 func TestUpdateMarketDetails_Forbidden(t *testing.T) {
 	repo, uc := setupUpdateMarketDetailsTest()
 	repo.markets["1"] = &domain.Market{ID: "1", Name: "BTC/USDT", Enabled: true}
-	ctx := ctxWithNonAdmin("user-1")
 
 	newName := "HACK"
-	_, err := uc.UpdateMarketDetails(ctx, dto.UpdateMarketDetailsInput{ID: "1", Name: &newName})
+	_, err := uc.UpdateMarketDetails(context.Background(), dto.UpdateMarketDetailsInput{
+		CallerRoles: []domain.Role{domain.RoleUser},
+		ID:          "1", Name: &newName})
 	require.ErrorIs(t, err, er.ErrForbidden)
 }
 
 func TestUpdateMarketDetails_NotFound(t *testing.T) {
 	_, uc := setupUpdateMarketDetailsTest()
-	ctx := ctxWithAdmin("admin-1")
 
 	newName := "X"
-	_, err := uc.UpdateMarketDetails(ctx, dto.UpdateMarketDetailsInput{ID: "missing", Name: &newName})
+	_, err := uc.UpdateMarketDetails(context.Background(), dto.UpdateMarketDetailsInput{
+		CallerRoles: []domain.Role{domain.RoleAdmin},
+		ID:          "missing", Name: &newName})
 	require.ErrorIs(t, err, er.ErrMarketNotFound)
 }
 
 func TestUpdateMarketDetails_Disabled(t *testing.T) {
 	repo, uc := setupUpdateMarketDetailsTest()
 	repo.markets["1"] = &domain.Market{ID: "1", Name: "BTC/USDT", Enabled: false}
-	ctx := ctxWithAdmin("admin-1")
 
 	newName := "X"
-	_, err := uc.UpdateMarketDetails(ctx, dto.UpdateMarketDetailsInput{ID: "1", Name: &newName})
+	_, err := uc.UpdateMarketDetails(context.Background(), dto.UpdateMarketDetailsInput{
+		CallerRoles: []domain.Role{domain.RoleAdmin},
+		ID:          "1", Name: &newName})
 	require.ErrorIs(t, err, er.ErrMarketNotFound) // !IsActive() → NotFound
 }

@@ -3,6 +3,7 @@ package userclient
 import (
 	"context"
 
+	commonv1 "github.com/suprt/trading/proto/common/v1"
 	"github.com/suprt/trading/spot-service/internal/core/domain"
 	er "github.com/suprt/trading/spot-service/internal/core/errors"
 	"google.golang.org/grpc/metadata"
@@ -36,20 +37,20 @@ func (c *UserClient) GetUserRoles(ctx context.Context, userID domain.UserID) ([]
 	return roles, resp.RolesVersion, nil
 }
 
-func roleFromProto(r userv1.Role) (domain.Role, error) {
+func roleFromProto(r commonv1.Role) (domain.Role, error) {
 	switch r {
-	case userv1.Role_ROLE_USER:
+	case commonv1.Role_ROLE_USER:
 		return domain.RoleUser, nil
-	case userv1.Role_ROLE_TRADER:
+	case commonv1.Role_ROLE_TRADER:
 		return domain.RoleTrader, nil
-	case userv1.Role_ROLE_ADMIN:
+	case commonv1.Role_ROLE_ADMIN:
 		return domain.RoleAdmin, nil
 	default:
 		return "", er.ErrInvalidRole
 	}
 }
 
-func RolesFromProto(roles []userv1.Role) ([]domain.Role, error) {
+func RolesFromProto(roles []commonv1.Role) ([]domain.Role, error) {
 	result := make([]domain.Role, 0, len(roles))
 	for _, r := range roles {
 		mapped, err := roleFromProto(r)

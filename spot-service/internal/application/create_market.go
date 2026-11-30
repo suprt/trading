@@ -2,9 +2,9 @@ package application
 
 import (
 	"context"
+	"slices"
 	"time"
 
-	"github.com/suprt/trading/spot-service/internal/core/auth"
 	"github.com/suprt/trading/spot-service/internal/core/domain"
 	"github.com/suprt/trading/spot-service/internal/core/dto"
 	er "github.com/suprt/trading/spot-service/internal/core/errors"
@@ -21,7 +21,7 @@ func NewCreateMarketUseCase(m outbound.MarketRepository, ids outbound.IDGenerato
 }
 
 func (uc *CreateMarketUseCase) CreateMarket(ctx context.Context, in dto.CreateMarketInput) (*dto.CreateMarketOutput, error) {
-	if !auth.IsAdminFromContext(ctx) { //TODO: перенести в хэндлер, передавать через dto
+	if !slices.Contains(in.CallerRoles, domain.RoleAdmin) { //TODO: перенести в хэндлер, передавать через dto
 		return nil, er.ErrForbidden
 	}
 

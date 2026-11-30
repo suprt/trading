@@ -5,6 +5,7 @@ import (
 )
 
 type ListAllMarketsInput struct {
+	CallerRoles     []domain.Role
 	IncludeDeleted  bool
 	IncludeDisabled bool
 }

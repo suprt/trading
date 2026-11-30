@@ -55,7 +55,8 @@ func TestAdminResetPassword_Success(t *testing.T) {
 	ctx := auth.WithUserID(context.Background(), adminID)
 
 	out, err := uc.AdminResetPassword(ctx, dto.AdminResetPasswordInput{
-		UserID: targetID,
+		CallerID: adminID,
+		UserID:   targetID,
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -89,7 +90,8 @@ func TestAdminResetPassword_Forbidden(t *testing.T) {
 	ctx := auth.WithUserID(context.Background(), userID)
 
 	_, err := uc.AdminResetPassword(ctx, dto.AdminResetPasswordInput{
-		UserID: userID,
+		CallerID: userID,
+		UserID:   userID,
 	})
 	if !errors.Is(err, er.ErrForbidden) {
 		t.Fatalf("expected ErrForbidden, got %v", err)
@@ -110,7 +112,8 @@ func TestAdminResetPassword_TargetNotFound(t *testing.T) {
 	ctx := auth.WithUserID(context.Background(), adminID)
 
 	_, err := uc.AdminResetPassword(ctx, dto.AdminResetPasswordInput{
-		UserID: "nonexistent",
+		CallerID: adminID,
+		UserID:   "nonexistent",
 	})
 	if !errors.Is(err, er.ErrUserNotFound) {
 		t.Fatalf("expected ErrUserNotFound, got %v", err)

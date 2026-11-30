@@ -27,13 +27,13 @@ func TestRemoveRole_Success(t *testing.T) {
 	ctx := auth.WithUserID(context.Background(), adminID)
 
 	err := uc.RemoveRole(ctx, dto.RemoveRoleInput{
-		UserID: targetID,
-		Role:   domain.RoleTrader,
+		CallerID: adminID,
+		UserID:   targetID,
+		Role:     domain.RoleTrader,
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-
 
 	u, _ := users.GetByID(context.Background(), targetID)
 	if u.HasRole(domain.RoleTrader) {
@@ -42,7 +42,6 @@ func TestRemoveRole_Success(t *testing.T) {
 	if u.RolesVersion != 2 {
 		t.Fatalf("expected RolesVersion 2, got %d", u.RolesVersion)
 	}
-
 
 	if _, err := sessions.GetByToken(context.Background(), "target-session"); !errors.Is(err, er.ErrInvalidToken) {
 		t.Fatal("target sessions were not deleted")
@@ -59,8 +58,9 @@ func TestRemoveRole_Forbidden(t *testing.T) {
 	ctx := auth.WithUserID(context.Background(), userID)
 
 	err := uc.RemoveRole(ctx, dto.RemoveRoleInput{
-		UserID: "other",
-		Role:   domain.RoleUser,
+		CallerID: userID,
+		UserID:   "other",
+		Role:     domain.RoleUser,
 	})
 	if !errors.Is(err, er.ErrForbidden) {
 		t.Fatalf("expected ErrForbidden, got %v", err)
@@ -77,15 +77,14 @@ func TestRemoveRole_Idempotent(t *testing.T) {
 
 	ctx := auth.WithUserID(context.Background(), adminID)
 
-
 	err := uc.RemoveRole(ctx, dto.RemoveRoleInput{
-		UserID: targetID,
-		Role:   domain.RoleTrader,
+		CallerID: adminID,
+		UserID:   targetID,
+		Role:     domain.RoleTrader,
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-
 
 	u, _ := users.GetByID(context.Background(), targetID)
 	if u.RolesVersion != 1 {

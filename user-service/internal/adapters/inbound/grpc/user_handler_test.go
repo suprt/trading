@@ -6,8 +6,10 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	commonv1 "github.com/suprt/trading/proto/common/v1"
 	userv1 "github.com/suprt/trading/proto/user/v1"
 	grpchand "github.com/suprt/trading/user-service/internal/adapters/inbound/grpc"
+	"github.com/suprt/trading/user-service/internal/core/auth"
 	"github.com/suprt/trading/user-service/internal/core/domain"
 	"github.com/suprt/trading/user-service/internal/core/dto"
 	er "github.com/suprt/trading/user-service/internal/core/errors"
@@ -115,10 +117,12 @@ func TestHandler_Logout_Success(t *testing.T) {
 	defer ctrl.Finish()
 
 	svc := mocks.NewMockUserService(ctrl)
-	svc.EXPECT().Logout(gomock.Any(), dto.LogoutInput{RefreshToken: "token"}).Return(nil)
-
+	svc.EXPECT().Logout(gomock.Any(), dto.LogoutInput{
+		CallerID:     "user-1",
+		RefreshToken: "token"}).Return(nil)
+	ctx := auth.WithUserID(context.Background(), "user-1")
 	h := grpchand.New(svc)
-	resp, err := h.Logout(context.Background(), &userv1.LogoutRequest{RefreshToken: "token"})
+	resp, err := h.Logout(ctx, &userv1.LogoutRequest{RefreshToken: "token"})
 
 	require.NoError(t, err)
 	assert.NotNil(t, resp)
@@ -130,9 +134,9 @@ func TestHandler_Logout_Forbidden(t *testing.T) {
 
 	svc := mocks.NewMockUserService(ctrl)
 	svc.EXPECT().Logout(gomock.Any(), gomock.Any()).Return(er.ErrForbidden)
-
+	ctx := auth.WithUserID(context.Background(), "user-1")
 	h := grpchand.New(svc)
-	_, err := h.Logout(context.Background(), &userv1.LogoutRequest{RefreshToken: "token"})
+	_, err := h.Logout(ctx, &userv1.LogoutRequest{RefreshToken: "token"})
 
 	require.Error(t, err)
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
@@ -178,10 +182,10 @@ func TestHandler_GetSelfProfile_Success(t *testing.T) {
 
 	u := &domain.User{ID: "user-1", Email: "a@b.c", Username: "test", Roles: []domain.Role{domain.RoleUser}}
 	svc := mocks.NewMockUserService(ctrl)
-	svc.EXPECT().GetSelfProfile(gomock.Any(), dto.GetSelfProfileInput{}).Return(&dto.GetSelfProfileOutput{User: u}, nil)
-
+	svc.EXPECT().GetSelfProfile(gomock.Any(), dto.GetSelfProfileInput{CallerID: "user-1"}).Return(&dto.GetSelfProfileOutput{User: u}, nil)
+	ctx := auth.WithUserID(context.Background(), "user-1")
 	h := grpchand.New(svc)
-	resp, err := h.GetSelfProfile(context.Background(), &userv1.GetSelfProfileRequest{})
+	resp, err := h.GetSelfProfile(ctx, &userv1.GetSelfProfileRequest{})
 
 	require.NoError(t, err)
 	assert.Equal(t, "user-1", resp.User.Id)
@@ -234,7 +238,8 @@ func TestHandler_UpdateProfile_PassesPointers(t *testing.T) {
 
 	h := grpchand.New(svc)
 	email := "new@local"
-	_, err := h.UpdateProfile(context.Background(), &userv1.UpdateProfileRequest{Email: &email})
+	ctx := auth.WithUserID(context.Background(), "user-1")
+	_, err := h.UpdateProfile(ctx, &userv1.UpdateProfileRequest{Email: &email})
 
 	require.NoError(t, err)
 }
@@ -245,11 +250,12 @@ func TestHandler_ChangePassword_Success(t *testing.T) {
 
 	svc := mocks.NewMockUserService(ctrl)
 	svc.EXPECT().ChangePassword(gomock.Any(), dto.ChangePasswordInput{
+		CallerID:        "user-1",
 		CurrentPassword: "old", NewPassword: "new12345",
 	}).Return(nil)
-
+	ctx := auth.WithUserID(context.Background(), "user-1")
 	h := grpchand.New(svc)
-	_, err := h.ChangePassword(context.Background(), &userv1.ChangePasswordRequest{
+	_, err := h.ChangePassword(ctx, &userv1.ChangePasswordRequest{
 		CurrentPassword: "old", NewPassword: "new12345",
 	})
 
@@ -264,7 +270,8 @@ func TestHandler_ChangePassword_Invalid(t *testing.T) {
 	svc.EXPECT().ChangePassword(gomock.Any(), gomock.Any()).Return(er.ErrInvalidCredentials)
 
 	h := grpchand.New(svc)
-	_, err := h.ChangePassword(context.Background(), &userv1.ChangePasswordRequest{
+	ctx := auth.WithUserID(context.Background(), "user-1")
+	_, err := h.ChangePassword(ctx, &userv1.ChangePasswordRequest{
 		CurrentPassword: "wrong", NewPassword: "new",
 	})
 
@@ -280,7 +287,8 @@ func TestHandler_GetUserByID_Forbidden(t *testing.T) {
 	svc.EXPECT().GetUserByID(gomock.Any(), gomock.Any()).Return(nil, er.ErrForbidden)
 
 	h := grpchand.New(svc)
-	_, err := h.GetUserByID(context.Background(), &userv1.GetUserByIDRequest{UserId: "target"})
+	ctx := auth.WithUserID(context.Background(), "user-1")
+	_, err := h.GetUserByID(ctx, &userv1.GetUserByIDRequest{UserId: "target"})
 
 	require.Error(t, err)
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
@@ -291,12 +299,15 @@ func TestHandler_AdminResetPassword_Success(t *testing.T) {
 	defer ctrl.Finish()
 
 	svc := mocks.NewMockUserService(ctrl)
-	svc.EXPECT().AdminResetPassword(gomock.Any(), dto.AdminResetPasswordInput{UserID: "target"}).Return(&dto.AdminResetPasswordOutput{
+	svc.EXPECT().AdminResetPassword(gomock.Any(), dto.AdminResetPasswordInput{
+		CallerID: "user-1",
+		UserID:   "target"}).Return(&dto.AdminResetPasswordOutput{
 		TemporaryPassword: "temp123",
 	}, nil)
 
 	h := grpchand.New(svc)
-	resp, err := h.AdminResetPassword(context.Background(), &userv1.AdminResetPasswordRequest{UserId: "target"})
+	ctx := auth.WithUserID(context.Background(), "user-1")
+	resp, err := h.AdminResetPassword(ctx, &userv1.AdminResetPasswordRequest{UserId: "target"})
 
 	require.NoError(t, err)
 	assert.Equal(t, "temp123", resp.TemporaryPassword)
@@ -308,12 +319,14 @@ func TestHandler_AddRole_Success(t *testing.T) {
 
 	svc := mocks.NewMockUserService(ctrl)
 	svc.EXPECT().AddRole(gomock.Any(), dto.AddRoleInput{
-		UserID: "target", Role: domain.RoleTrader,
+		CallerID: "user-1",
+		UserID:   "target", Role: domain.RoleTrader,
 	}).Return(nil)
 
 	h := grpchand.New(svc)
-	_, err := h.AddRole(context.Background(), &userv1.AddRoleRequest{
-		UserId: "target", Role: userv1.Role_ROLE_TRADER,
+	ctx := auth.WithUserID(context.Background(), "user-1")
+	_, err := h.AddRole(ctx, &userv1.AddRoleRequest{
+		UserId: "target", Role: commonv1.Role_ROLE_TRADER,
 	})
 
 	require.NoError(t, err)
@@ -327,8 +340,9 @@ func TestHandler_RemoveRole_Forbidden(t *testing.T) {
 	svc.EXPECT().RemoveRole(gomock.Any(), gomock.Any()).Return(er.ErrForbidden)
 
 	h := grpchand.New(svc)
-	_, err := h.RemoveRole(context.Background(), &userv1.RemoveRoleRequest{
-		UserId: "target", Role: userv1.Role_ROLE_USER,
+	ctx := auth.WithUserID(context.Background(), "user-1")
+	_, err := h.RemoveRole(ctx, &userv1.RemoveRoleRequest{
+		UserId: "target", Role: commonv1.Role_ROLE_USER,
 	})
 
 	require.Error(t, err)

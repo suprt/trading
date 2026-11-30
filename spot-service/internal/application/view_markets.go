@@ -3,7 +3,6 @@ package application
 import (
 	"context"
 
-	"github.com/suprt/trading/spot-service/internal/core/auth"
 	"github.com/suprt/trading/spot-service/internal/core/domain"
 	"github.com/suprt/trading/spot-service/internal/core/dto"
 	er "github.com/suprt/trading/spot-service/internal/core/errors"
@@ -19,8 +18,8 @@ func NewViewMarketsUseCase(markets outbound.MarketRepository) *ViewMarketsUseCas
 }
 
 func (uc *ViewMarketsUseCase) ViewMarkets(ctx context.Context, in dto.ViewMarketsInput) (*dto.ViewMarketsOutput, error) {
-	roles, ok := auth.RolesFromContext(ctx)
-	if !ok {
+
+	if len(in.CallerRoles) == 0 {
 		return nil, er.ErrUnauthenticated
 	}
 
@@ -31,7 +30,7 @@ func (uc *ViewMarketsUseCase) ViewMarkets(ctx context.Context, in dto.ViewMarket
 
 	var result []*domain.Market
 	for _, market := range all {
-		if market.AvailableFor(roles) {
+		if market.AvailableFor(in.CallerRoles) {
 			result = append(result, market)
 		}
 	}

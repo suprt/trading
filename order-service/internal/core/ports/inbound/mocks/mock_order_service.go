@@ -86,21 +86,6 @@ func (mr *MockOrderServiceMockRecorder) GetOrder(ctx, in any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrder", reflect.TypeOf((*MockOrderService)(nil).GetOrder), ctx, in)
 }
 
-// GetOrderStatus mocks base method.
-func (m *MockOrderService) GetOrderStatus(ctx context.Context, in dto.GetOrderStatusInput) (*dto.GetOrderStatusOutput, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GetOrderStatus", ctx, in)
-	ret0, _ := ret[0].(*dto.GetOrderStatusOutput)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// GetOrderStatus indicates an expected call of GetOrderStatus.
-func (mr *MockOrderServiceMockRecorder) GetOrderStatus(ctx, in any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetOrderStatus", reflect.TypeOf((*MockOrderService)(nil).GetOrderStatus), ctx, in)
-}
-
 // ListOrders mocks base method.
 func (m *MockOrderService) ListOrders(ctx context.Context, in dto.ListOrdersInput) (*dto.ListOrdersOutput, error) {
 	m.ctrl.T.Helper()

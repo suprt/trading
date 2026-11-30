@@ -5,9 +5,3 @@ rate_limiter:
   basic:
     per_ip_rpm: 2
     budget_rps: 2000
-admin:
-  methods:
-    "/order.v1.OrderService/CreateOrder": {}
-    "/order.v1.OrderService/GetOrder": {}
-    "/order.v1.OrderService/CancelOrder": {}
-    "/order.v1.OrderService/ListOrders": {}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/suprt/trading/user-service/internal/core/auth"
 	"github.com/suprt/trading/user-service/internal/core/domain"
 	"github.com/suprt/trading/user-service/internal/core/dto"
 	er "github.com/suprt/trading/user-service/internal/core/errors"
@@ -20,12 +19,8 @@ func NewListUsersUseCase(users outbound.UserRepository) *ListUsersUseCase {
 }
 
 func (uc *ListUsersUseCase) ListUsers(ctx context.Context, in dto.ListUsersInput) (*dto.ListUsersOutput, error) {
-	callerID, ok := auth.UserIDFromContext(ctx)
-	if !ok {
-		return nil, er.ErrUnauthenticated
-	}
 
-	caller, err := uc.users.GetByID(ctx, callerID)
+	caller, err := uc.users.GetByID(ctx, in.CallerID)
 	if err != nil {
 		return nil, err
 	}

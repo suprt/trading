@@ -5,6 +5,7 @@ import (
 )
 
 type UpdateMarketRolesInput struct {
+	CallerRoles   []domain.Role
 	ID            domain.MarketID
 	RequiredRoles []domain.Role
 }

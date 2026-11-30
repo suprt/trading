@@ -297,12 +297,13 @@ func (x *Order) GetUpdatedAt() *timestamppb.Timestamp {
 }
 
 type CreateOrderRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MarketId      string                 `protobuf:"bytes,1,opt,name=market_id,json=marketId,proto3" json:"market_id,omitempty"`
-	Side          OrderSide              `protobuf:"varint,2,opt,name=side,proto3,enum=order.v1.OrderSide" json:"side,omitempty"`
-	Type          OrderType              `protobuf:"varint,3,opt,name=type,proto3,enum=order.v1.OrderType" json:"type,omitempty"`
-	Price         *money.Money           `protobuf:"bytes,4,opt,name=price,proto3" json:"price,omitempty"`       // При type = Market передавать цену не требуется //TODO: money
-	Quantity      *decimal.Decimal       `protobuf:"bytes,5,opt,name=quantity,proto3" json:"quantity,omitempty"` //TODO: decimal
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	MarketId string                 `protobuf:"bytes,1,opt,name=market_id,json=marketId,proto3" json:"market_id,omitempty"`
+	Side     OrderSide              `protobuf:"varint,2,opt,name=side,proto3,enum=order.v1.OrderSide" json:"side,omitempty"`
+	Type     OrderType              `protobuf:"varint,3,opt,name=type,proto3,enum=order.v1.OrderType" json:"type,omitempty"`
+	Price    *money.Money           `protobuf:"bytes,4,opt,name=price,proto3" json:"price,omitempty"`
+	// При type = Market передавать цену не требуется //TODO: money
+	Quantity      *decimal.Decimal `protobuf:"bytes,5,opt,name=quantity,proto3" json:"quantity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -722,17 +723,17 @@ const file_order_v1_order_proto_rawDesc = "" +
 	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
 	"updated_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xc6\x04\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xaf\x04\n" +
 	"\x12CreateOrderRequest\x12%\n" +
 	"\tmarket_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bmarketId\x123\n" +
 	"\x04side\x18\x02 \x01(\x0e2\x13.order.v1.OrderSideB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04side\x123\n" +
 	"\x04type\x18\x03 \x01(\x0e2\x13.order.v1.OrderTypeB\n" +
-	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04type\x12\xec\x01\n" +
-	"\x05price\x18\x04 \x01(\v2\x12.google.type.MoneyB\xc1\x01\xbaH\xbd\x01\xba\x01\xb9\x01\n" +
-	"\x10price.limit_only\x120Price must be greater than zero for LIMIT orders\x1asthis.type != 1 || (this.price != null && (this.price.units > 0 || (this.price.units == 0 && this.price.nanos > 0)))R\x05price\x12\xaf\x01\n" +
-	"\bquantity\x18\x05 \x01(\v2\x14.google.type.DecimalB}\xbaHz\xba\x01w\n" +
-	"\x11quantity.positive\x12\"Quantity must be greater than zero\x1a>this.quantity.value != '' && double(this.quantity.value) > 0.0R\bquantity\"<\n" +
+	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04type\x12(\n" +
+	"\x05price\x18\x04 \x01(\v2\x12.google.type.MoneyR\x05price\x12\x9d\x01\n" +
+	"\bquantity\x18\x05 \x01(\v2\x14.google.type.DecimalBk\xbaHh\xba\x01e\n" +
+	"\x11quantity.positive\x12\"Quantity must be greater than zero\x1a,this.value != '' && double(this.value) > 0.0R\bquantity:\xbd\x01\xbaH\xb9\x01\x1a\xb6\x01\n" +
+	"\x10price.limit_only\x120Price must be greater than zero for LIMIT orders\x1apthis.type != 1 || (has(this.price) && (this.price.units > 0 || (this.price.units == 0 && this.price.nanos > 0)))\"<\n" +
 	"\x13CreateOrderResponse\x12%\n" +
 	"\x05order\x18\x01 \x01(\v2\x0f.order.v1.OrderR\x05order\"6\n" +
 	"\x0fGetOrderRequest\x12#\n" +

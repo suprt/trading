@@ -3,7 +3,8 @@ package dto
 import "github.com/suprt/trading/user-service/internal/core/domain"
 
 type GetUserRolesInput struct {
-	UserID domain.UserID
+	CallerID domain.UserID
+	UserID   domain.UserID
 }
 
 type GetUserRolesOutput struct {

@@ -1,6 +1,7 @@
 package application_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -20,9 +21,9 @@ func setupCreateMarketTest() (*mockMarketRepo, *application.CreateMarketUseCase)
 
 func TestCreateMarket_Success(t *testing.T) {
 	repo, uc := setupCreateMarketTest()
-	ctx := ctxWithAdmin("admin-1")
 
-	out, err := uc.CreateMarket(ctx, dto.CreateMarketInput{
+	out, err := uc.CreateMarket(context.Background(), dto.CreateMarketInput{
+		CallerRoles:   []domain.Role{domain.RoleAdmin},
 		Name:          "NEW/USDT",
 		RequiredRoles: []domain.Role{domain.RoleUser},
 		Enabled:       true,
@@ -37,11 +38,11 @@ func TestCreateMarket_Success(t *testing.T) {
 
 func TestCreateMarket_Forbidden(t *testing.T) {
 	repo, uc := setupCreateMarketTest()
-	ctx := ctxWithNonAdmin("user-1")
 
-	_, err := uc.CreateMarket(ctx, dto.CreateMarketInput{
-		Name:    "NEW/USDT",
-		Enabled: true,
+	_, err := uc.CreateMarket(context.Background(), dto.CreateMarketInput{
+		CallerRoles: []domain.Role{domain.RoleUser},
+		Name:        "NEW/USDT",
+		Enabled:     true,
 	})
 	require.ErrorIs(t, err, er.ErrForbidden)
 	require.Empty(t, repo.markets)
@@ -50,11 +51,11 @@ func TestCreateMarket_Forbidden(t *testing.T) {
 func TestCreateMarket_NameTaken(t *testing.T) {
 	repo, uc := setupCreateMarketTest()
 	repo.markets["existing"] = &domain.Market{ID: "existing", Name: "BTC/USDT"}
-	ctx := ctxWithAdmin("admin-1")
 
-	_, err := uc.CreateMarket(ctx, dto.CreateMarketInput{
-		Name:    "BTC/USDT",
-		Enabled: true,
+	_, err := uc.CreateMarket(context.Background(), dto.CreateMarketInput{
+		CallerRoles: []domain.Role{domain.RoleAdmin},
+		Name:        "BTC/USDT",
+		Enabled:     true,
 	})
 	require.ErrorIs(t, err, er.ErrMarketNameTaken)
 }

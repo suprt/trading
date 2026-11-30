@@ -2,9 +2,9 @@ package application
 
 import (
 	"context"
+	"slices"
 	"time"
 
-	"github.com/suprt/trading/order-service/internal/core/auth"
 	"github.com/suprt/trading/order-service/internal/core/domain"
 	"github.com/suprt/trading/order-service/internal/core/dto"
 	er "github.com/suprt/trading/order-service/internal/core/errors"
@@ -20,19 +20,16 @@ func NewListOrdersUseCase(orders outbound.OrderRepository) *ListOrdersUseCase {
 }
 
 func (uc *ListOrdersUseCase) ListOrders(ctx context.Context, in dto.ListOrdersInput) (*dto.ListOrdersOutput, error) {
-	callerID, ok := auth.UserIDFromContext(ctx)
-	if !ok {
-		return nil, er.ErrUnauthenticated
-	}
+	isAdmin := slices.Contains(in.CallerRoles, domain.RoleAdmin)
 
 	var filterUserID *domain.UserID
-	if auth.IsAdminFromContext(ctx) {
+	if isAdmin {
 		filterUserID = in.UserID // админ: nil = все, задан = фильтр
 	} else {
-		if in.UserID != nil && *in.UserID != callerID {
+		if in.UserID != nil && *in.UserID != in.CallerID {
 			return nil, er.ErrForbidden
 		}
-		filterUserID = &callerID
+		filterUserID = &in.CallerID
 	}
 
 	limit := int(in.PageSize)

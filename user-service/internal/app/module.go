@@ -36,9 +36,6 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
-var defaultAdminMethods = map[string]struct{}{
-	"/user.v1.UserService/UpdateProfile": {},
-}
 
 func Module(cfg userconfig.Config) fx.Option {
 	return fx.Module("user",
@@ -180,19 +177,12 @@ func Module(cfg userconfig.Config) fx.Option {
 		// -- Validator
 		fx.Provide(protovalidate.New),
 
-		fx.Provide(func(cfg userconfig.Config) map[string]struct{} {
-			if len(cfg.Admin.Methods) == 0 {
-				return defaultAdminMethods
-			}
-			return cfg.Admin.Methods
-		}),
 		// -- Interceptors --
 		fx.Provide(
 			func(
 				logger *zap.Logger,
 				tokens outbound.TokenIssuer,
 				userRepo outbound.UserRepository,
-				adminMethods map[string]struct{},
 				cfg userconfig.Config,
 				redisClient *redis.Client,
 				rlCfg sharedinters.RateLimiterConfig,
@@ -205,7 +195,6 @@ func Module(cfg userconfig.Config) fx.Option {
 					sharedinters.UnaryValidation(validator),
 					sharedinters.Logger(logger),
 					userinters.UnaryAuth(tokens, cfg.Auth.Whitelist, cfg.Internal.Secret),
-					userinters.UnaryAdmin(userRepo, adminMethods),
 					sharedinters.UnaryRateLimiter(redisClient, rlCfg, errReporter),
 				}
 			},

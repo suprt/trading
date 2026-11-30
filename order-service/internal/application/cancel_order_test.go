@@ -26,9 +26,11 @@ func TestCancelOrder_Success(t *testing.T) {
 		UserID: "user-1",
 		Status: domain.OrderStatusCreated,
 	}
-	ctx := auth.WithUserID(context.Background(), "user-1")
 
-	out, err := uc.CancelOrder(ctx, dto.CancelOrderInput{OrderID: "order-1"})
+	out, err := uc.CancelOrder(context.Background(), dto.CancelOrderInput{
+		CallerID:    "user-1",
+		CallerRoles: []domain.Role{domain.RoleUser},
+		OrderID:     "order-1"})
 	require.NoError(t, err)
 	require.Equal(t, domain.OrderStatusCancelled, out.Order.Status)
 
@@ -67,9 +69,11 @@ func TestCancelOrder_NotCancellable_AlreadyCancelled(t *testing.T) {
 		UserID: "user-1",
 		Status: domain.OrderStatusCancelled,
 	}
-	ctx := auth.WithUserID(context.Background(), "user-1")
 
-	_, err := uc.CancelOrder(ctx, dto.CancelOrderInput{OrderID: "order-1"})
+	_, err := uc.CancelOrder(context.Background(), dto.CancelOrderInput{
+		CallerID:    "user-1",
+		CallerRoles: []domain.Role{domain.RoleUser},
+		OrderID:     "order-1"})
 	require.ErrorIs(t, err, er.ErrOrderNotCancellable)
 }
 
@@ -80,9 +84,11 @@ func TestCancelOrder_NotCancellable_Filled(t *testing.T) {
 		UserID: "user-1",
 		Status: domain.OrderStatusFilled,
 	}
-	ctx := auth.WithUserID(context.Background(), "user-1")
 
-	_, err := uc.CancelOrder(ctx, dto.CancelOrderInput{OrderID: "order-1"})
+	_, err := uc.CancelOrder(context.Background(), dto.CancelOrderInput{
+		CallerID:    "user-1",
+		CallerRoles: []domain.Role{domain.RoleUser},
+		OrderID:     "order-1"})
 	require.ErrorIs(t, err, er.ErrOrderNotCancellable)
 }
 
@@ -93,17 +99,12 @@ func TestCancelOrder_NotCancellable_Rejected(t *testing.T) {
 		UserID: "user-1",
 		Status: domain.OrderStatusRejected,
 	}
-	ctx := auth.WithUserID(context.Background(), "user-1")
 
-	_, err := uc.CancelOrder(ctx, dto.CancelOrderInput{OrderID: "order-1"})
+	_, err := uc.CancelOrder(context.Background(), dto.CancelOrderInput{
+		CallerID:    "user-1",
+		CallerRoles: []domain.Role{domain.RoleUser},
+		OrderID:     "order-1"})
 	require.ErrorIs(t, err, er.ErrOrderNotCancellable)
-}
-
-func TestCancelOrder_NoAuth(t *testing.T) {
-	_, uc := setupCancelOrderTest()
-
-	_, err := uc.CancelOrder(context.Background(), dto.CancelOrderInput{OrderID: "order-1"})
-	require.ErrorIs(t, err, er.ErrUnauthenticated)
 }
 
 func TestCancelOrder_AdminCanCancelOthers(t *testing.T) {
@@ -111,9 +112,11 @@ func TestCancelOrder_AdminCanCancelOthers(t *testing.T) {
 	repo.orders["order-1"] = &domain.Order{
 		ID: "order-1", UserID: "other-user", Status: domain.OrderStatusCreated,
 	}
-	ctx := ctxWithAdmin("admin-1")
 
-	out, err := uc.CancelOrder(ctx, dto.CancelOrderInput{OrderID: "order-1"})
+	out, err := uc.CancelOrder(context.Background(), dto.CancelOrderInput{
+		CallerID:    "user-1",
+		CallerRoles: []domain.Role{domain.RoleAdmin},
+		OrderID:     "order-1"})
 	require.NoError(t, err)
 	require.Equal(t, domain.OrderStatusCancelled, out.Order.Status)
 	require.Equal(t, domain.OrderStatusCancelled, repo.orders["order-1"].Status)

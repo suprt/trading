@@ -4,16 +4,12 @@ package user.v1;
 
 import "buf/validate/validate.proto";
 import "google/protobuf/timestamp.proto";
+import "common/v1/common.proto";
 
 option go_package = "github.com/suprt/trading/proto/user/v1;user_v1";
 
 //TODO: shared/proto для общих сущностей
-enum Role {
-  ROLE_UNSPECIFIED = 0;
-  ROLE_USER = 1;
-  ROLE_TRADER = 2;
-  ROLE_ADMIN = 3;
-}
+
 
 service UserService {
   rpc Register(RegisterRequest) returns (RegisterResponse);
@@ -36,7 +32,7 @@ message User {
   string id = 1 [(buf.validate.field).string.uuid=true];
   string email = 2;
   string username = 3;
-  repeated Role roles = 4;
+  repeated common.v1.Role roles = 4;
   int64 roles_version = 5;
   google.protobuf.Timestamp created_at = 6;
   google.protobuf.Timestamp updated_at = 7;
@@ -112,7 +108,7 @@ message LogoutResponse {}
 
 message AddRoleRequest {
   string user_id = 1 [(buf.validate.field).string.uuid = true];
-  Role role = 2 [
+  common.v1.Role role = 2 [
     (buf.validate.field).enum.defined_only = true,
     (buf.validate.field).enum.not_in = 0
   ];
@@ -122,7 +118,7 @@ message AddRoleResponse {}
 
 message RemoveRoleRequest {
   string user_id = 1 [(buf.validate.field).string.uuid = true];
-  Role role = 2 [
+  common.v1.Role role = 2 [
     (buf.validate.field).enum.defined_only = true,
     (buf.validate.field).enum.not_in = 0
   ];
@@ -193,6 +189,6 @@ message GetUserRolesRequest {
 }
 
 message GetUserRolesResponse {
-  repeated Role roles = 1;
+  repeated common.v1.Role roles = 1;
   int64 roles_version = 2;
 }

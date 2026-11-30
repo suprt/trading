@@ -8,6 +8,7 @@ package userv1
 
 import (
 	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
+	v1 "github.com/suprt/trading/proto/common/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -23,65 +24,12 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// TODO: shared/proto для общих сущностей
-type Role int32
-
-const (
-	Role_ROLE_UNSPECIFIED Role = 0
-	Role_ROLE_USER        Role = 1
-	Role_ROLE_TRADER      Role = 2
-	Role_ROLE_ADMIN       Role = 3
-)
-
-// Enum value maps for Role.
-var (
-	Role_name = map[int32]string{
-		0: "ROLE_UNSPECIFIED",
-		1: "ROLE_USER",
-		2: "ROLE_TRADER",
-		3: "ROLE_ADMIN",
-	}
-	Role_value = map[string]int32{
-		"ROLE_UNSPECIFIED": 0,
-		"ROLE_USER":        1,
-		"ROLE_TRADER":      2,
-		"ROLE_ADMIN":       3,
-	}
-)
-
-func (x Role) Enum() *Role {
-	p := new(Role)
-	*p = x
-	return p
-}
-
-func (x Role) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (Role) Descriptor() protoreflect.EnumDescriptor {
-	return file_user_v1_user_proto_enumTypes[0].Descriptor()
-}
-
-func (Role) Type() protoreflect.EnumType {
-	return &file_user_v1_user_proto_enumTypes[0]
-}
-
-func (x Role) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use Role.Descriptor instead.
-func (Role) EnumDescriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{0}
-}
-
 type User struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Email         string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
 	Username      string                 `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
-	Roles         []Role                 `protobuf:"varint,4,rep,packed,name=roles,proto3,enum=user.v1.Role" json:"roles,omitempty"`
+	Roles         []v1.Role              `protobuf:"varint,4,rep,packed,name=roles,proto3,enum=common.v1.Role" json:"roles,omitempty"`
 	RolesVersion  int64                  `protobuf:"varint,5,opt,name=roles_version,json=rolesVersion,proto3" json:"roles_version,omitempty"`
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
@@ -140,7 +88,7 @@ func (x *User) GetUsername() string {
 	return ""
 }
 
-func (x *User) GetRoles() []Role {
+func (x *User) GetRoles() []v1.Role {
 	if x != nil {
 		return x.Roles
 	}
@@ -807,7 +755,7 @@ func (*LogoutResponse) Descriptor() ([]byte, []int) {
 type AddRoleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Role          Role                   `protobuf:"varint,2,opt,name=role,proto3,enum=user.v1.Role" json:"role,omitempty"`
+	Role          v1.Role                `protobuf:"varint,2,opt,name=role,proto3,enum=common.v1.Role" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -849,11 +797,11 @@ func (x *AddRoleRequest) GetUserId() string {
 	return ""
 }
 
-func (x *AddRoleRequest) GetRole() Role {
+func (x *AddRoleRequest) GetRole() v1.Role {
 	if x != nil {
 		return x.Role
 	}
-	return Role_ROLE_UNSPECIFIED
+	return v1.Role(0)
 }
 
 type AddRoleResponse struct {
@@ -895,7 +843,7 @@ func (*AddRoleResponse) Descriptor() ([]byte, []int) {
 type RemoveRoleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Role          Role                   `protobuf:"varint,2,opt,name=role,proto3,enum=user.v1.Role" json:"role,omitempty"`
+	Role          v1.Role                `protobuf:"varint,2,opt,name=role,proto3,enum=common.v1.Role" json:"role,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -937,11 +885,11 @@ func (x *RemoveRoleRequest) GetUserId() string {
 	return ""
 }
 
-func (x *RemoveRoleRequest) GetRole() Role {
+func (x *RemoveRoleRequest) GetRole() v1.Role {
 	if x != nil {
 		return x.Role
 	}
-	return Role_ROLE_UNSPECIFIED
+	return v1.Role(0)
 }
 
 type RemoveRoleResponse struct {
@@ -1494,7 +1442,7 @@ func (x *GetUserRolesRequest) GetUserId() string {
 
 type GetUserRolesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Roles         []Role                 `protobuf:"varint,1,rep,packed,name=roles,proto3,enum=user.v1.Role" json:"roles,omitempty"`
+	Roles         []v1.Role              `protobuf:"varint,1,rep,packed,name=roles,proto3,enum=common.v1.Role" json:"roles,omitempty"`
 	RolesVersion  int64                  `protobuf:"varint,2,opt,name=roles_version,json=rolesVersion,proto3" json:"roles_version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1530,7 +1478,7 @@ func (*GetUserRolesResponse) Descriptor() ([]byte, []int) {
 	return file_user_v1_user_proto_rawDescGZIP(), []int{29}
 }
 
-func (x *GetUserRolesResponse) GetRoles() []Role {
+func (x *GetUserRolesResponse) GetRoles() []v1.Role {
 	if x != nil {
 		return x.Roles
 	}
@@ -1548,12 +1496,12 @@ var File_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_user_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x12user/v1/user.proto\x12\auser.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x92\x02\n" +
+	"\x12user/v1/user.proto\x12\auser.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16common/v1/common.proto\"\x94\x02\n" +
 	"\x04User\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x1a\n" +
-	"\busername\x18\x03 \x01(\tR\busername\x12#\n" +
-	"\x05roles\x18\x04 \x03(\x0e2\r.user.v1.RoleR\x05roles\x12#\n" +
+	"\busername\x18\x03 \x01(\tR\busername\x12%\n" +
+	"\x05roles\x18\x04 \x03(\x0e2\x0f.common.v1.RoleR\x05roles\x12#\n" +
 	"\rroles_version\x18\x05 \x01(\x03R\frolesVersion\x129\n" +
 	"\n" +
 	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
@@ -1593,15 +1541,15 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\x04user\x18\x01 \x01(\v2\r.user.v1.UserR\x04user\">\n" +
 	"\rLogoutRequest\x12-\n" +
 	"\rrefresh_token\x18\x01 \x01(\tB\b\xbaH\x05r\x03\x98\x01+R\frefreshToken\"\x10\n" +
-	"\x0eLogoutResponse\"b\n" +
+	"\x0eLogoutResponse\"d\n" +
 	"\x0eAddRoleRequest\x12!\n" +
-	"\auser_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x06userId\x12-\n" +
-	"\x04role\x18\x02 \x01(\x0e2\r.user.v1.RoleB\n" +
+	"\auser_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x06userId\x12/\n" +
+	"\x04role\x18\x02 \x01(\x0e2\x0f.common.v1.RoleB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04role\"\x11\n" +
-	"\x0fAddRoleResponse\"e\n" +
+	"\x0fAddRoleResponse\"g\n" +
 	"\x11RemoveRoleRequest\x12!\n" +
-	"\auser_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x06userId\x12-\n" +
-	"\x04role\x18\x02 \x01(\x0e2\r.user.v1.RoleB\n" +
+	"\auser_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x06userId\x12/\n" +
+	"\x04role\x18\x02 \x01(\x0e2\x0f.common.v1.RoleB\n" +
 	"\xbaH\a\x82\x01\x04\x10\x01 \x00R\x04role\"\x14\n" +
 	"\x12RemoveRoleResponse\"<\n" +
 	"\x17GetPublicProfileRequest\x12!\n" +
@@ -1633,16 +1581,10 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\x05users\x18\x01 \x03(\v2\r.user.v1.UserR\x05users\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"8\n" +
 	"\x13GetUserRolesRequest\x12!\n" +
-	"\auser_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x06userId\"`\n" +
-	"\x14GetUserRolesResponse\x12#\n" +
-	"\x05roles\x18\x01 \x03(\x0e2\r.user.v1.RoleR\x05roles\x12#\n" +
-	"\rroles_version\x18\x02 \x01(\x03R\frolesVersion*L\n" +
-	"\x04Role\x12\x14\n" +
-	"\x10ROLE_UNSPECIFIED\x10\x00\x12\r\n" +
-	"\tROLE_USER\x10\x01\x12\x0f\n" +
-	"\vROLE_TRADER\x10\x02\x12\x0e\n" +
-	"\n" +
-	"ROLE_ADMIN\x10\x032\x9c\b\n" +
+	"\auser_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x06userId\"b\n" +
+	"\x14GetUserRolesResponse\x12%\n" +
+	"\x05roles\x18\x01 \x03(\x0e2\x0f.common.v1.RoleR\x05roles\x12#\n" +
+	"\rroles_version\x18\x02 \x01(\x03R\frolesVersion2\x9c\b\n" +
 	"\vUserService\x12?\n" +
 	"\bRegister\x12\x18.user.v1.RegisterRequest\x1a\x19.user.v1.RegisterResponse\x126\n" +
 	"\x05Login\x12\x15.user.v1.LoginRequest\x1a\x16.user.v1.LoginResponse\x12K\n" +
@@ -1673,82 +1615,81 @@ func file_user_v1_user_proto_rawDescGZIP() []byte {
 	return file_user_v1_user_proto_rawDescData
 }
 
-var file_user_v1_user_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
 var file_user_v1_user_proto_goTypes = []any{
-	(Role)(0),                          // 0: user.v1.Role
-	(*User)(nil),                       // 1: user.v1.User
-	(*PublicProfile)(nil),              // 2: user.v1.PublicProfile
-	(*RegisterRequest)(nil),            // 3: user.v1.RegisterRequest
-	(*RegisterResponse)(nil),           // 4: user.v1.RegisterResponse
-	(*LoginRequest)(nil),               // 5: user.v1.LoginRequest
-	(*LoginResponse)(nil),              // 6: user.v1.LoginResponse
-	(*RefreshTokenRequest)(nil),        // 7: user.v1.RefreshTokenRequest
-	(*RefreshTokenResponse)(nil),       // 8: user.v1.RefreshTokenResponse
-	(*GetSelfProfileRequest)(nil),      // 9: user.v1.GetSelfProfileRequest
-	(*GetSelfProfileResponse)(nil),     // 10: user.v1.GetSelfProfileResponse
-	(*GetUserByIDRequest)(nil),         // 11: user.v1.GetUserByIDRequest
-	(*GetUserByIDResponse)(nil),        // 12: user.v1.GetUserByIDResponse
-	(*LogoutRequest)(nil),              // 13: user.v1.LogoutRequest
-	(*LogoutResponse)(nil),             // 14: user.v1.LogoutResponse
-	(*AddRoleRequest)(nil),             // 15: user.v1.AddRoleRequest
-	(*AddRoleResponse)(nil),            // 16: user.v1.AddRoleResponse
-	(*RemoveRoleRequest)(nil),          // 17: user.v1.RemoveRoleRequest
-	(*RemoveRoleResponse)(nil),         // 18: user.v1.RemoveRoleResponse
-	(*GetPublicProfileRequest)(nil),    // 19: user.v1.GetPublicProfileRequest
-	(*GetPublicProfileResponse)(nil),   // 20: user.v1.GetPublicProfileResponse
-	(*UpdateProfileRequest)(nil),       // 21: user.v1.UpdateProfileRequest
-	(*UpdateProfileResponse)(nil),      // 22: user.v1.UpdateProfileResponse
-	(*ChangePasswordRequest)(nil),      // 23: user.v1.ChangePasswordRequest
-	(*ChangePasswordResponse)(nil),     // 24: user.v1.ChangePasswordResponse
-	(*AdminResetPasswordRequest)(nil),  // 25: user.v1.AdminResetPasswordRequest
-	(*AdminResetPasswordResponse)(nil), // 26: user.v1.AdminResetPasswordResponse
-	(*ListUsersRequest)(nil),           // 27: user.v1.ListUsersRequest
-	(*ListUsersResponse)(nil),          // 28: user.v1.ListUsersResponse
-	(*GetUserRolesRequest)(nil),        // 29: user.v1.GetUserRolesRequest
-	(*GetUserRolesResponse)(nil),       // 30: user.v1.GetUserRolesResponse
+	(*User)(nil),                       // 0: user.v1.User
+	(*PublicProfile)(nil),              // 1: user.v1.PublicProfile
+	(*RegisterRequest)(nil),            // 2: user.v1.RegisterRequest
+	(*RegisterResponse)(nil),           // 3: user.v1.RegisterResponse
+	(*LoginRequest)(nil),               // 4: user.v1.LoginRequest
+	(*LoginResponse)(nil),              // 5: user.v1.LoginResponse
+	(*RefreshTokenRequest)(nil),        // 6: user.v1.RefreshTokenRequest
+	(*RefreshTokenResponse)(nil),       // 7: user.v1.RefreshTokenResponse
+	(*GetSelfProfileRequest)(nil),      // 8: user.v1.GetSelfProfileRequest
+	(*GetSelfProfileResponse)(nil),     // 9: user.v1.GetSelfProfileResponse
+	(*GetUserByIDRequest)(nil),         // 10: user.v1.GetUserByIDRequest
+	(*GetUserByIDResponse)(nil),        // 11: user.v1.GetUserByIDResponse
+	(*LogoutRequest)(nil),              // 12: user.v1.LogoutRequest
+	(*LogoutResponse)(nil),             // 13: user.v1.LogoutResponse
+	(*AddRoleRequest)(nil),             // 14: user.v1.AddRoleRequest
+	(*AddRoleResponse)(nil),            // 15: user.v1.AddRoleResponse
+	(*RemoveRoleRequest)(nil),          // 16: user.v1.RemoveRoleRequest
+	(*RemoveRoleResponse)(nil),         // 17: user.v1.RemoveRoleResponse
+	(*GetPublicProfileRequest)(nil),    // 18: user.v1.GetPublicProfileRequest
+	(*GetPublicProfileResponse)(nil),   // 19: user.v1.GetPublicProfileResponse
+	(*UpdateProfileRequest)(nil),       // 20: user.v1.UpdateProfileRequest
+	(*UpdateProfileResponse)(nil),      // 21: user.v1.UpdateProfileResponse
+	(*ChangePasswordRequest)(nil),      // 22: user.v1.ChangePasswordRequest
+	(*ChangePasswordResponse)(nil),     // 23: user.v1.ChangePasswordResponse
+	(*AdminResetPasswordRequest)(nil),  // 24: user.v1.AdminResetPasswordRequest
+	(*AdminResetPasswordResponse)(nil), // 25: user.v1.AdminResetPasswordResponse
+	(*ListUsersRequest)(nil),           // 26: user.v1.ListUsersRequest
+	(*ListUsersResponse)(nil),          // 27: user.v1.ListUsersResponse
+	(*GetUserRolesRequest)(nil),        // 28: user.v1.GetUserRolesRequest
+	(*GetUserRolesResponse)(nil),       // 29: user.v1.GetUserRolesResponse
+	(v1.Role)(0),                       // 30: common.v1.Role
 	(*timestamppb.Timestamp)(nil),      // 31: google.protobuf.Timestamp
 }
 var file_user_v1_user_proto_depIdxs = []int32{
-	0,  // 0: user.v1.User.roles:type_name -> user.v1.Role
+	30, // 0: user.v1.User.roles:type_name -> common.v1.Role
 	31, // 1: user.v1.User.created_at:type_name -> google.protobuf.Timestamp
 	31, // 2: user.v1.User.updated_at:type_name -> google.protobuf.Timestamp
 	31, // 3: user.v1.PublicProfile.created_at:type_name -> google.protobuf.Timestamp
-	1,  // 4: user.v1.GetSelfProfileResponse.user:type_name -> user.v1.User
-	1,  // 5: user.v1.GetUserByIDResponse.user:type_name -> user.v1.User
-	0,  // 6: user.v1.AddRoleRequest.role:type_name -> user.v1.Role
-	0,  // 7: user.v1.RemoveRoleRequest.role:type_name -> user.v1.Role
-	2,  // 8: user.v1.GetPublicProfileResponse.profile:type_name -> user.v1.PublicProfile
-	1,  // 9: user.v1.ListUsersResponse.users:type_name -> user.v1.User
-	0,  // 10: user.v1.GetUserRolesResponse.roles:type_name -> user.v1.Role
-	3,  // 11: user.v1.UserService.Register:input_type -> user.v1.RegisterRequest
-	5,  // 12: user.v1.UserService.Login:input_type -> user.v1.LoginRequest
-	7,  // 13: user.v1.UserService.RefreshToken:input_type -> user.v1.RefreshTokenRequest
-	9,  // 14: user.v1.UserService.GetSelfProfile:input_type -> user.v1.GetSelfProfileRequest
-	11, // 15: user.v1.UserService.GetUserByID:input_type -> user.v1.GetUserByIDRequest
-	13, // 16: user.v1.UserService.Logout:input_type -> user.v1.LogoutRequest
-	15, // 17: user.v1.UserService.AddRole:input_type -> user.v1.AddRoleRequest
-	17, // 18: user.v1.UserService.RemoveRole:input_type -> user.v1.RemoveRoleRequest
-	19, // 19: user.v1.UserService.GetPublicProfile:input_type -> user.v1.GetPublicProfileRequest
-	21, // 20: user.v1.UserService.UpdateProfile:input_type -> user.v1.UpdateProfileRequest
-	23, // 21: user.v1.UserService.ChangePassword:input_type -> user.v1.ChangePasswordRequest
-	25, // 22: user.v1.UserService.AdminResetPassword:input_type -> user.v1.AdminResetPasswordRequest
-	27, // 23: user.v1.UserService.ListUsers:input_type -> user.v1.ListUsersRequest
-	29, // 24: user.v1.UserService.GetUserRoles:input_type -> user.v1.GetUserRolesRequest
-	4,  // 25: user.v1.UserService.Register:output_type -> user.v1.RegisterResponse
-	6,  // 26: user.v1.UserService.Login:output_type -> user.v1.LoginResponse
-	8,  // 27: user.v1.UserService.RefreshToken:output_type -> user.v1.RefreshTokenResponse
-	10, // 28: user.v1.UserService.GetSelfProfile:output_type -> user.v1.GetSelfProfileResponse
-	12, // 29: user.v1.UserService.GetUserByID:output_type -> user.v1.GetUserByIDResponse
-	14, // 30: user.v1.UserService.Logout:output_type -> user.v1.LogoutResponse
-	16, // 31: user.v1.UserService.AddRole:output_type -> user.v1.AddRoleResponse
-	18, // 32: user.v1.UserService.RemoveRole:output_type -> user.v1.RemoveRoleResponse
-	20, // 33: user.v1.UserService.GetPublicProfile:output_type -> user.v1.GetPublicProfileResponse
-	22, // 34: user.v1.UserService.UpdateProfile:output_type -> user.v1.UpdateProfileResponse
-	24, // 35: user.v1.UserService.ChangePassword:output_type -> user.v1.ChangePasswordResponse
-	26, // 36: user.v1.UserService.AdminResetPassword:output_type -> user.v1.AdminResetPasswordResponse
-	28, // 37: user.v1.UserService.ListUsers:output_type -> user.v1.ListUsersResponse
-	30, // 38: user.v1.UserService.GetUserRoles:output_type -> user.v1.GetUserRolesResponse
+	0,  // 4: user.v1.GetSelfProfileResponse.user:type_name -> user.v1.User
+	0,  // 5: user.v1.GetUserByIDResponse.user:type_name -> user.v1.User
+	30, // 6: user.v1.AddRoleRequest.role:type_name -> common.v1.Role
+	30, // 7: user.v1.RemoveRoleRequest.role:type_name -> common.v1.Role
+	1,  // 8: user.v1.GetPublicProfileResponse.profile:type_name -> user.v1.PublicProfile
+	0,  // 9: user.v1.ListUsersResponse.users:type_name -> user.v1.User
+	30, // 10: user.v1.GetUserRolesResponse.roles:type_name -> common.v1.Role
+	2,  // 11: user.v1.UserService.Register:input_type -> user.v1.RegisterRequest
+	4,  // 12: user.v1.UserService.Login:input_type -> user.v1.LoginRequest
+	6,  // 13: user.v1.UserService.RefreshToken:input_type -> user.v1.RefreshTokenRequest
+	8,  // 14: user.v1.UserService.GetSelfProfile:input_type -> user.v1.GetSelfProfileRequest
+	10, // 15: user.v1.UserService.GetUserByID:input_type -> user.v1.GetUserByIDRequest
+	12, // 16: user.v1.UserService.Logout:input_type -> user.v1.LogoutRequest
+	14, // 17: user.v1.UserService.AddRole:input_type -> user.v1.AddRoleRequest
+	16, // 18: user.v1.UserService.RemoveRole:input_type -> user.v1.RemoveRoleRequest
+	18, // 19: user.v1.UserService.GetPublicProfile:input_type -> user.v1.GetPublicProfileRequest
+	20, // 20: user.v1.UserService.UpdateProfile:input_type -> user.v1.UpdateProfileRequest
+	22, // 21: user.v1.UserService.ChangePassword:input_type -> user.v1.ChangePasswordRequest
+	24, // 22: user.v1.UserService.AdminResetPassword:input_type -> user.v1.AdminResetPasswordRequest
+	26, // 23: user.v1.UserService.ListUsers:input_type -> user.v1.ListUsersRequest
+	28, // 24: user.v1.UserService.GetUserRoles:input_type -> user.v1.GetUserRolesRequest
+	3,  // 25: user.v1.UserService.Register:output_type -> user.v1.RegisterResponse
+	5,  // 26: user.v1.UserService.Login:output_type -> user.v1.LoginResponse
+	7,  // 27: user.v1.UserService.RefreshToken:output_type -> user.v1.RefreshTokenResponse
+	9,  // 28: user.v1.UserService.GetSelfProfile:output_type -> user.v1.GetSelfProfileResponse
+	11, // 29: user.v1.UserService.GetUserByID:output_type -> user.v1.GetUserByIDResponse
+	13, // 30: user.v1.UserService.Logout:output_type -> user.v1.LogoutResponse
+	15, // 31: user.v1.UserService.AddRole:output_type -> user.v1.AddRoleResponse
+	17, // 32: user.v1.UserService.RemoveRole:output_type -> user.v1.RemoveRoleResponse
+	19, // 33: user.v1.UserService.GetPublicProfile:output_type -> user.v1.GetPublicProfileResponse
+	21, // 34: user.v1.UserService.UpdateProfile:output_type -> user.v1.UpdateProfileResponse
+	23, // 35: user.v1.UserService.ChangePassword:output_type -> user.v1.ChangePasswordResponse
+	25, // 36: user.v1.UserService.AdminResetPassword:output_type -> user.v1.AdminResetPasswordResponse
+	27, // 37: user.v1.UserService.ListUsers:output_type -> user.v1.ListUsersResponse
+	29, // 38: user.v1.UserService.GetUserRoles:output_type -> user.v1.GetUserRolesResponse
 	25, // [25:39] is the sub-list for method output_type
 	11, // [11:25] is the sub-list for method input_type
 	11, // [11:11] is the sub-list for extension type_name
@@ -1767,14 +1708,13 @@ func file_user_v1_user_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_user_v1_user_proto_rawDesc), len(file_user_v1_user_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      0,
 			NumMessages:   30,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_user_v1_user_proto_goTypes,
 		DependencyIndexes: file_user_v1_user_proto_depIdxs,
-		EnumInfos:         file_user_v1_user_proto_enumTypes,
 		MessageInfos:      file_user_v1_user_proto_msgTypes,
 	}.Build()
 	File_user_v1_user_proto = out.File

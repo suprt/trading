@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/suprt/trading/user-service/internal/core/auth"
 	"github.com/suprt/trading/user-service/internal/core/dto"
 	er "github.com/suprt/trading/user-service/internal/core/errors"
 	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
@@ -23,10 +22,7 @@ func NewLogoutUseCase(sessions outbound.SessionRepository, uow outbound.UnitOfWo
 }
 
 func (uc *LogoutUseCase) Logout(ctx context.Context, in dto.LogoutInput) error {
-	callerID, ok := auth.UserIDFromContext(ctx)
-	if !ok {
-		return er.ErrUnauthenticated
-	}
+
 	return uc.uow.Do(ctx, func(ctx context.Context) error {
 		session, err := uc.sessions.GetByToken(ctx, in.RefreshToken)
 		if err != nil {
@@ -36,7 +32,7 @@ func (uc *LogoutUseCase) Logout(ctx context.Context, in dto.LogoutInput) error {
 			return err
 		}
 
-		if session.UserID != callerID {
+		if session.UserID != in.CallerID {
 			return er.ErrForbidden
 		}
 

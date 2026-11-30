@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/suprt/trading/user-service/internal/core/auth"
+	"github.com/suprt/trading/user-service/internal/core/domain"
 	"github.com/suprt/trading/user-service/internal/core/dto"
 	er "github.com/suprt/trading/user-service/internal/core/errors"
 	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
@@ -26,15 +26,19 @@ func NewUpdateProfileUseCase(
 }
 
 func (uc *UpdateProfileUseCase) UpdateProfile(ctx context.Context, in dto.UpdateProfileInput) error {
-	callerID, ok := auth.UserIDFromContext(ctx)
-	if !ok {
-		return er.ErrUnauthenticated
-	}
-	targetID := callerID
-	if in.UserID != nil {
-		if *in.UserID != callerID && !auth.IsAdminFromContext(ctx) {
+
+	if in.UserID != nil && *in.UserID != in.CallerID {
+		caller, err := uc.users.GetByID(ctx, in.CallerID)
+		if err != nil {
+			return err
+		}
+		if !caller.HasRole(domain.RoleAdmin) {
 			return er.ErrForbidden
 		}
+	}
+
+	targetID := in.CallerID
+	if in.UserID != nil {
 		targetID = *in.UserID
 	}
 	return uc.uow.Do(ctx, func(ctx context.Context) error {

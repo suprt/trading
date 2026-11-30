@@ -5,9 +5,10 @@ import (
 )
 
 type UpdateMarketDetailsInput struct {
-	ID      domain.MarketID
-	Name    *string
-	Enabled *bool
+	CallerRoles []domain.Role
+	ID          domain.MarketID
+	Name        *string
+	Enabled     *bool
 }
 type UpdateMarketDetailsOutput struct {
 	Market *domain.Market

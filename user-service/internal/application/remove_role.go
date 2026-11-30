@@ -5,7 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"github.com/suprt/trading/user-service/internal/core/auth"
 	"github.com/suprt/trading/user-service/internal/core/domain"
 	"github.com/suprt/trading/user-service/internal/core/dto"
 	er "github.com/suprt/trading/user-service/internal/core/errors"
@@ -31,13 +30,9 @@ func NewRemoveRoleUseCase(
 }
 
 func (uc *RemoveRoleUseCase) RemoveRole(ctx context.Context, in dto.RemoveRoleInput) error {
-	callerID, ok := auth.UserIDFromContext(ctx)
-	if !ok {
-		return er.ErrUnauthenticated
-	}
 
 	return uc.uow.Do(ctx, func(ctx context.Context) error {
-		caller, err := uc.users.GetByID(ctx, callerID)
+		caller, err := uc.users.GetByID(ctx, in.CallerID)
 		if err != nil {
 			if errors.Is(err, er.ErrUserNotFound) {
 				return er.ErrUnauthenticated

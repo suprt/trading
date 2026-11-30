@@ -15,11 +15,6 @@ func ctxWithUser(id domain.UserID) context.Context {
 	return auth.WithUserID(context.Background(), id)
 }
 
-func ctxWithAdmin(id domain.UserID) context.Context {
-	ctx := auth.WithUserID(context.Background(), id)
-	return auth.WithIsAdmin(ctx, true)
-}
-
 // ==========================================
 // MockOrderRepo
 // ==========================================

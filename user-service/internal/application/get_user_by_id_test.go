@@ -28,7 +28,9 @@ func TestGetUserByID_Success(t *testing.T) {
 
 	ctx := auth.WithUserID(context.Background(), adminID)
 
-	out, err := uc.GetUserByID(ctx, dto.GetUserByIDInput{UserID: targetID})
+	out, err := uc.GetUserByID(ctx, dto.GetUserByIDInput{
+		CallerID: adminID,
+		UserID:   targetID})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -47,7 +49,9 @@ func TestGetUserByID_Forbidden(t *testing.T) {
 
 	ctx := auth.WithUserID(context.Background(), userID)
 
-	_, err := uc.GetUserByID(ctx, dto.GetUserByIDInput{UserID: targetID})
+	_, err := uc.GetUserByID(ctx, dto.GetUserByIDInput{
+		CallerID: userID,
+		UserID:   targetID})
 	if !errors.Is(err, er.ErrForbidden) {
 		t.Fatalf("expected ErrForbidden, got %v", err)
 	}

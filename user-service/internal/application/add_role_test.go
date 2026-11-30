@@ -50,8 +50,9 @@ func TestAddRole_Success(t *testing.T) {
 	ctx := auth.WithUserID(context.Background(), adminID)
 
 	err := uc.AddRole(ctx, dto.AddRoleInput{
-		UserID: targetID,
-		Role:   domain.RoleTrader,
+		CallerID: adminID,
+		UserID:   targetID,
+		Role:     domain.RoleTrader,
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -76,8 +77,9 @@ func TestAddRole_Forbidden(t *testing.T) {
 	ctx := auth.WithUserID(context.Background(), userID)
 
 	err := uc.AddRole(ctx, dto.AddRoleInput{
-		UserID: "other",
-		Role:   domain.RoleAdmin,
+		CallerID: userID,
+		UserID:   "other",
+		Role:     domain.RoleAdmin,
 	})
 	if !errors.Is(err, er.ErrForbidden) {
 		t.Fatalf("expected ErrForbidden, got %v", err)
@@ -95,8 +97,9 @@ func TestAddRole_Idempotent(t *testing.T) {
 	ctx := auth.WithUserID(context.Background(), adminID)
 
 	err := uc.AddRole(ctx, dto.AddRoleInput{
-		UserID: targetID,
-		Role:   domain.RoleTrader,
+		CallerID: adminID,
+		UserID:   targetID,
+		Role:     domain.RoleTrader,
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)

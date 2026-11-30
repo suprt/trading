@@ -1,6 +1,7 @@
 package application_test
 
 import (
+	"context"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -20,9 +21,9 @@ func setupUpdateMarketRolesTest() (*mockMarketRepo, *application.UpdateMarketRol
 func TestUpdateMarketRoles_Success(t *testing.T) {
 	repo, uc := setupUpdateMarketRolesTest()
 	repo.markets["1"] = &domain.Market{ID: "1", Name: "BTC/USDT", Enabled: true}
-	ctx := ctxWithAdmin("admin-1")
 
-	out, err := uc.UpdateMarketRoles(ctx, dto.UpdateMarketRolesInput{
+	out, err := uc.UpdateMarketRoles(context.Background(), dto.UpdateMarketRolesInput{
+		CallerRoles:   []domain.Role{domain.RoleAdmin},
 		ID:            "1",
 		RequiredRoles: []domain.Role{domain.RoleTrader},
 	})
@@ -33,9 +34,9 @@ func TestUpdateMarketRoles_Success(t *testing.T) {
 func TestUpdateMarketRoles_Forbidden(t *testing.T) {
 	repo, uc := setupUpdateMarketRolesTest()
 	repo.markets["1"] = &domain.Market{ID: "1", Name: "BTC/USDT", Enabled: true}
-	ctx := ctxWithNonAdmin("user-1")
 
-	_, err := uc.UpdateMarketRoles(ctx, dto.UpdateMarketRolesInput{
+	_, err := uc.UpdateMarketRoles(context.Background(), dto.UpdateMarketRolesInput{
+		CallerRoles:   []domain.Role{domain.RoleUser},
 		ID:            "1",
 		RequiredRoles: []domain.Role{domain.RoleAdmin},
 	})
@@ -44,9 +45,9 @@ func TestUpdateMarketRoles_Forbidden(t *testing.T) {
 
 func TestUpdateMarketRoles_NotFound(t *testing.T) {
 	_, uc := setupUpdateMarketRolesTest()
-	ctx := ctxWithAdmin("admin-1")
 
-	_, err := uc.UpdateMarketRoles(ctx, dto.UpdateMarketRolesInput{
+	_, err := uc.UpdateMarketRoles(context.Background(), dto.UpdateMarketRolesInput{
+		CallerRoles:   []domain.Role{domain.RoleAdmin},
 		ID:            "missing",
 		RequiredRoles: []domain.Role{domain.RoleUser},
 	})

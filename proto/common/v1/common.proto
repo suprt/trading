@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package common.v1;
+
+option go_package = "github.com/suprt/trading/proto/common/v1;commonv1";
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_USER = 1;
+  ROLE_TRADER = 2;
+  ROLE_ADMIN = 3;
+}

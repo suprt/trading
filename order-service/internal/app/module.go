@@ -39,14 +39,6 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
-var defaultAdminMethods = map[string]struct{}{
-	"/order.v1.OrderService/CreateOrder":    {},
-	"/order.v1.OrderService/GetOrder":       {},
-	"/order.v1.OrderService/GetOrderStatus": {},
-	"/order.v1.OrderService/CancelOrder":    {},
-	"/order.v1.OrderService/ListOrders":     {},
-}
-
 func Module(cfg orderconfig.Config) fx.Option {
 	return fx.Module("order",
 		fx.Provide(func() orderconfig.Config { return cfg }),
@@ -147,12 +139,6 @@ func Module(cfg orderconfig.Config) fx.Option {
 		// -- Validator
 		fx.Provide(protovalidate.New),
 
-		fx.Provide(func(cfg orderconfig.Config) map[string]struct{} {
-			if len(cfg.Admin.Methods) == 0 {
-				return defaultAdminMethods
-			}
-			return cfg.Admin.Methods
-		}),
 		// --- Interceptors ---
 		fx.Provide(
 
@@ -164,7 +150,6 @@ func Module(cfg orderconfig.Config) fx.Option {
 				rlCfg sharedinters.CategoryRateLimiterConfig,
 				errReporter outbound.ErrorReporter,
 				validator protovalidate.Validator,
-				adminCfg map[string]struct{},
 				authInfo sharedinters.AuthInfo,
 			) []grpc.UnaryServerInterceptor {
 				return []grpc.UnaryServerInterceptor{
@@ -173,7 +158,6 @@ func Module(cfg orderconfig.Config) fx.Option {
 					sharedinters.UnaryValidation(validator),
 					sharedinters.Logger(logger),
 					orderinters.UnaryAuth(tokens),
-					orderinters.UnaryAdmin(userClient, adminCfg),
 					sharedinters.UnaryCategoryRateLimiter(redisClient, rlCfg, authInfo, errReporter),
 				}
 			},

@@ -45,13 +45,8 @@ type Config struct {
 	UserService                      UserService
 	SpotService                      SpotService
 	Timeouts                         Timeouts
-	Admin                            Admin
 	sharedconfig.CategoryRateLimiter `yaml:"rate_limiter"`
 	sharedconfig.Tracing
-}
-
-type Admin struct {
-	Methods map[string]struct{} `yaml:"methods"`
 }
 
 func Load(yamlPath string) (*Config, error) {

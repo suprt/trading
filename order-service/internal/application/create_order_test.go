@@ -112,15 +112,3 @@ func TestCreateOrder_RejectedNoRole(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, domain.OrderStatusRejected, saved.Status)
 }
-
-func TestCreateOrder_NoAuth(t *testing.T) {
-	_, _, _, uc := setupCreateOrderTest()
-
-	_, err := uc.CreateOrder(context.Background(), dto.CreateOrderInput{
-		MarketID: "market-1",
-		Side:     domain.OrderSideBuy,
-		Type:     domain.OrderTypeMarket,
-		Quantity: dec("1"),
-	})
-	require.ErrorIs(t, err, er.ErrUnauthenticated)
-}

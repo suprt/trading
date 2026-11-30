@@ -62,19 +62,22 @@ message CreateOrderRequest{
     (buf.validate.field).enum.defined_only = true,
     (buf.validate.field).enum.not_in = 0
   ];
-  google.type.Money price = 4 [
+  google.type.Money price = 4;
+   // При type = Market передавать цену не требуется //TODO: money
+  google.type.Decimal quantity = 5[
     (buf.validate.field).cel = {
-      id: "price.limit_only"
-      message: "Price must be greater than zero for LIMIT orders"
-      expression: "this.type != 1 || (this.price != null && (this.price.units > 0 || (this.price.units == 0 && this.price.nanos > 0)))"
+      id: "quantity.positive"
+      message: "Quantity must be greater than zero"
+      expression: "this.value != '' && double(this.value) > 0.0"
     }
-  ]; // При type = Market передавать цену не требуется //TODO: money
-  google.type.Decimal quantity = 5 [(buf.validate.field).cel = {
-    id: "quantity.positive"
-    message: "Quantity must be greater than zero"
-    expression: "this.quantity.value != '' && double(this.quantity.value) > 0.0"
-  }
-  ]; //TODO: decimal
+  ];
+
+  option (buf.validate.message).cel = {
+    id: "price.limit_only"
+    message: "Price must be greater than zero for LIMIT orders"
+    expression: "this.type != 1 || (has(this.price) && (this.price.units > 0 || (this.price.units == 0 && this.price.nanos > 0)))"
+  };
+  //TODO: decimal
 }
 
 message CreateOrderResponse{

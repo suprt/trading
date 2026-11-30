@@ -32,7 +32,9 @@ func TestLogout_Success(t *testing.T) {
 
 	ctx := auth.WithUserID(context.Background(), userID)
 
-	err := uc.Logout(ctx, dto.LogoutInput{RefreshToken: token})
+	err := uc.Logout(ctx, dto.LogoutInput{
+		CallerID:     userID,
+		RefreshToken: token})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

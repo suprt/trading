@@ -24,19 +24,19 @@ func TestViewMarkets_RoleHierarchy(t *testing.T) {
 
 	// USER
 	ctx := auth.WithRoles(context.Background(), []domain.Role{domain.RoleUser})
-	out, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{})
+	out, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{CallerRoles: []domain.Role{domain.RoleUser}})
 	require.NoError(t, err)
 	require.ElementsMatch(t, []string{"BTC/USDT"}, marketNames(out.Markets))
 
 	// TRADER
 	ctx = auth.WithRoles(context.Background(), []domain.Role{domain.RoleTrader})
-	out, err = uc.ViewMarkets(ctx, dto.ViewMarketsInput{})
+	out, err = uc.ViewMarkets(ctx, dto.ViewMarketsInput{CallerRoles: []domain.Role{domain.RoleTrader}})
 	require.NoError(t, err)
 	require.ElementsMatch(t, []string{"BTC/USDT", "SOL/USDT"}, marketNames(out.Markets))
 
 	// ADMIN
 	ctx = auth.WithRoles(context.Background(), []domain.Role{domain.RoleAdmin})
-	out, err = uc.ViewMarkets(ctx, dto.ViewMarketsInput{})
+	out, err = uc.ViewMarkets(ctx, dto.ViewMarketsInput{CallerRoles: []domain.Role{domain.RoleAdmin}})
 	require.NoError(t, err)
 	require.ElementsMatch(t, []string{"BTC/USDT", "SOL/USDT", "DOGE/USDT"}, marketNames(out.Markets))
 }
@@ -48,7 +48,7 @@ func TestViewMarkets_DisabledAndDeleted(t *testing.T) {
 
 	uc := application.NewViewMarketsUseCase(repo)
 	ctx := auth.WithRoles(context.Background(), []domain.Role{domain.RoleUser})
-	out, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{})
+	out, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{CallerRoles: []domain.Role{domain.RoleUser}})
 	require.NoError(t, err)
 	require.ElementsMatch(t, []string{"ACTIVE"}, marketNames(out.Markets))
 }
@@ -61,7 +61,7 @@ func TestViewMarkets_Deleted(t *testing.T) {
 
 	uc := application.NewViewMarketsUseCase(repo)
 	ctx := auth.WithRoles(context.Background(), []domain.Role{domain.RoleUser})
-	out, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{})
+	out, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{CallerRoles: []domain.Role{domain.RoleUser}})
 	require.NoError(t, err)
 	require.ElementsMatch(t, []string{"ACTIVE"}, marketNames(out.Markets))
 }

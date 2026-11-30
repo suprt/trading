@@ -2,9 +2,10 @@ package application
 
 import (
 	"context"
+	"slices"
 	"time"
 
-	"github.com/suprt/trading/spot-service/internal/core/auth"
+	"github.com/suprt/trading/spot-service/internal/core/domain"
 	"github.com/suprt/trading/spot-service/internal/core/dto"
 	er "github.com/suprt/trading/spot-service/internal/core/errors"
 	"github.com/suprt/trading/spot-service/internal/core/ports/outbound"
@@ -19,7 +20,7 @@ func NewDeleteMarketUseCase(m outbound.MarketRepository) *DeleteMarketUseCase {
 }
 
 func (uc *DeleteMarketUseCase) DeleteMarket(ctx context.Context, in dto.DeleteMarketInput) error {
-	if !auth.IsAdminFromContext(ctx) {
+	if !slices.Contains(in.CallerRoles, domain.RoleAdmin) {
 		return er.ErrForbidden
 	}
 

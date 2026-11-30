@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/suprt/trading/user-service/internal/core/auth"
 	"github.com/suprt/trading/user-service/internal/core/dto"
 	er "github.com/suprt/trading/user-service/internal/core/errors"
 	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
@@ -18,13 +17,9 @@ func NewGetSelfProfileUseCase(users outbound.UserRepository) *GetSelfProfileUseC
 	return &GetSelfProfileUseCase{users: users}
 }
 
-func (uc *GetSelfProfileUseCase) GetSelfProfile(ctx context.Context, _ dto.GetSelfProfileInput) (*dto.GetSelfProfileOutput, error) {
-	userID, ok := auth.UserIDFromContext(ctx)
-	if !ok {
-		return nil, er.ErrUnauthenticated
-	}
+func (uc *GetSelfProfileUseCase) GetSelfProfile(ctx context.Context, in dto.GetSelfProfileInput) (*dto.GetSelfProfileOutput, error) {
 
-	user, err := uc.users.GetByID(ctx, userID)
+	user, err := uc.users.GetByID(ctx, in.CallerID)
 	if err != nil {
 		if errors.Is(err, er.ErrUserNotFound) {
 			// Если по токену не находит юзера -> токен не валидный

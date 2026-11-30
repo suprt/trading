@@ -40,14 +40,6 @@ import (
 	"github.com/suprt/trading/spot-service/internal/infrastructure/migrations"
 )
 
-var defaultAdminMethods = map[string]struct{}{
-	"/spot.v1.SpotInstrumentService/CreateMarket":        {},
-	"/spot.v1.SpotInstrumentService/UpdateMarketDetails": {},
-	"/spot.v1.SpotInstrumentService/UpdateMarketRoles":   {},
-	"/spot.v1.SpotInstrumentService/DeleteMarket":        {},
-	"/spot.v1.SpotInstrumentService/ListAllMarkets":      {},
-}
-
 func Module(cfg spotconfig.Config) fx.Option {
 	return fx.Module("spot",
 		fx.Provide(func() spotconfig.Config { return cfg }),
@@ -185,12 +177,6 @@ func Module(cfg spotconfig.Config) fx.Option {
 		// -- Validator
 		fx.Provide(protovalidate.New),
 
-		fx.Provide(func(cfg spotconfig.Config) map[string]struct{} {
-			if len(cfg.Admin.Methods) == 0 {
-				return defaultAdminMethods
-			}
-			return cfg.Admin.Methods
-		}),
 		// --- Interceptors ---
 		fx.Provide(
 			func(
@@ -201,7 +187,6 @@ func Module(cfg spotconfig.Config) fx.Option {
 				rlCfg sharedinters.RateLimiterConfig,
 				errReporter outbound.ErrorReporter,
 				validator protovalidate.Validator,
-				adminCfg map[string]struct{},
 			) []grpc.UnaryServerInterceptor {
 				return []grpc.UnaryServerInterceptor{
 					sharedinters.PanicRecovery(logger),
@@ -209,7 +194,6 @@ func Module(cfg spotconfig.Config) fx.Option {
 					sharedinters.UnaryValidation(validator),
 					sharedinters.Logger(logger),
 					spotinters.UnaryAuth(tokens, cfg.Auth.Whitelist),
-					spotinters.UnaryAdmin(userClient, adminCfg),
 					sharedinters.UnaryRateLimiter(redisClient, rlCfg, errReporter),
 				}
 			},

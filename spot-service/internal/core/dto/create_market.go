@@ -5,6 +5,7 @@ import (
 )
 
 type CreateMarketInput struct {
+	CallerRoles   []domain.Role
 	Name          string
 	RequiredRoles []domain.Role
 	Enabled       bool

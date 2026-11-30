@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	commonv1 "github.com/suprt/trading/proto/common/v1"
 	userv1 "github.com/suprt/trading/proto/user/v1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -265,26 +266,26 @@ func TestE2E_AdminFlow(t *testing.T) {
 	// 9. AddRole — выдаём TRADER target'у
 	_, err = client.AddRole(adminAuth, &userv1.AddRoleRequest{
 		UserId: targetID,
-		Role:   userv1.Role_ROLE_TRADER,
+		Role:   commonv1.Role_ROLE_TRADER,
 	})
 	require.NoError(t, err)
 
 	// 10. GetUserByID — видим TRADER в ролях
 	userResp, err = client.GetUserByID(adminAuth, &userv1.GetUserByIDRequest{UserId: targetID})
 	require.NoError(t, err)
-	require.Contains(t, userResp.User.Roles, userv1.Role_ROLE_TRADER)
+	require.Contains(t, userResp.User.Roles, commonv1.Role_ROLE_TRADER)
 
 	// 11. RemoveRole — забираем TRADER
 	_, err = client.RemoveRole(adminAuth, &userv1.RemoveRoleRequest{
 		UserId: targetID,
-		Role:   userv1.Role_ROLE_TRADER,
+		Role:   commonv1.Role_ROLE_TRADER,
 	})
 	require.NoError(t, err)
 
 	// 12. GetUserByID — TRADER больше нет
 	userResp, err = client.GetUserByID(adminAuth, &userv1.GetUserByIDRequest{UserId: targetID})
 	require.NoError(t, err)
-	require.NotContains(t, userResp.User.Roles, userv1.Role_ROLE_TRADER)
+	require.NotContains(t, userResp.User.Roles, commonv1.Role_ROLE_TRADER)
 
 	// 13. RefreshToken после RemoveRole → Unauthenticated
 	// (RemoveRole инвалидирует сессии target'а)

@@ -31,12 +31,3 @@ func RolesFromContext(ctx context.Context) ([]domain.Role, bool) {
 	roles, ok := ctx.Value(rolesKey).([]domain.Role)
 	return roles, ok
 }
-
-func WithIsAdmin(ctx context.Context, isAdmin bool) context.Context {
-	return context.WithValue(ctx, isAdminKey, isAdmin)
-}
-
-func IsAdminFromContext(ctx context.Context) bool {
-	v, _ := ctx.Value(isAdminKey).(bool)
-	return v
-}

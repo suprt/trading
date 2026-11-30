@@ -2,8 +2,8 @@ package application
 
 import (
 	"context"
+	"slices"
 
-	"github.com/suprt/trading/spot-service/internal/core/auth"
 	"github.com/suprt/trading/spot-service/internal/core/domain"
 	"github.com/suprt/trading/spot-service/internal/core/dto"
 	er "github.com/suprt/trading/spot-service/internal/core/errors"
@@ -20,7 +20,7 @@ func NewListAllMarketsUseCase(markets outbound.MarketRepository) *ListAllMarkets
 
 func (uc *ListAllMarketsUseCase) ListAllMarkets(ctx context.Context, in dto.ListAllMarketsInput) (*dto.ListAllMarketsOutput, error) {
 
-	if !auth.IsAdminFromContext(ctx) {
+	if !slices.Contains(in.CallerRoles, domain.RoleAdmin) {
 		return nil, er.ErrForbidden
 	}
 

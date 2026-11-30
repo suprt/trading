@@ -6,7 +6,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	userv1 "github.com/suprt/trading/proto/user/v1"
+	commonv1 "github.com/suprt/trading/proto/common/v1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -76,7 +76,7 @@ func TestE2E_CreateMarket_Forbidden(t *testing.T) {
 
 	_, err := client.CreateMarket(ctx, &spotv1.CreateMarketRequest{
 		Name:          "TEST/USDT",
-		RequiredRoles: []userv1.Role{userv1.Role_ROLE_USER},
+		RequiredRoles: []commonv1.Role{commonv1.Role_ROLE_USER},
 		Enabled:       true,
 	})
 	require.Error(t, err)
@@ -91,7 +91,7 @@ func TestE2E_CreateMarket_Success(t *testing.T) {
 
 	out, err := client.CreateMarket(ctx, &spotv1.CreateMarketRequest{
 		Name:          "NEW/USDT",
-		RequiredRoles: []userv1.Role{userv1.Role_ROLE_USER},
+		RequiredRoles: []commonv1.Role{commonv1.Role_ROLE_USER},
 		Enabled:       true,
 	})
 	require.NoError(t, err)
@@ -118,7 +118,7 @@ func TestE2E_CreateMarket_InvalidName(t *testing.T) {
 
 	_, err := client.CreateMarket(ctx, &spotv1.CreateMarketRequest{
 		Name:          "TT",
-		RequiredRoles: []userv1.Role{userv1.Role_ROLE_USER},
+		RequiredRoles: []commonv1.Role{commonv1.Role_ROLE_USER},
 		Enabled:       true,
 	})
 	require.Error(t, err)

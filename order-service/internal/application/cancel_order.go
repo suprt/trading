@@ -2,9 +2,9 @@ package application
 
 import (
 	"context"
+	"slices"
 	"time"
 
-	"github.com/suprt/trading/order-service/internal/core/auth"
 	"github.com/suprt/trading/order-service/internal/core/domain"
 	"github.com/suprt/trading/order-service/internal/core/dto"
 	er "github.com/suprt/trading/order-service/internal/core/errors"
@@ -20,15 +20,12 @@ func NewCancelOrderUseCase(orders outbound.OrderRepository) *CancelOrderUseCase 
 }
 
 func (uc *CancelOrderUseCase) CancelOrder(ctx context.Context, in dto.CancelOrderInput) (*dto.CancelOrderOutput, error) {
-	callerID, ok := auth.UserIDFromContext(ctx)
-	if !ok {
-		return nil, er.ErrUnauthenticated
+	isAdmin := slices.Contains(in.CallerRoles, domain.RoleAdmin)
+	var userID *domain.UserID
+	if !isAdmin {
+		userID = &in.CallerID
 	}
 
-	var userID *domain.UserID
-	if !auth.IsAdminFromContext(ctx) {
-		userID = &callerID
-	}
 	order, updated, err := uc.orders.Cancel(ctx, in.OrderID, userID, time.Now())
 	if err != nil {
 		return nil, err
@@ -38,7 +35,7 @@ func (uc *CancelOrderUseCase) CancelOrder(ctx context.Context, in dto.CancelOrde
 		if err != nil {
 			return nil, err
 		}
-		if order.UserID != callerID {
+		if !isAdmin && order.UserID != in.CallerID {
 			return nil, er.ErrForbidden
 		}
 		return nil, er.ErrOrderNotCancellable

@@ -24,9 +24,11 @@ func TestGetOrder_Success(t *testing.T) {
 	repo.orders["order-1"] = &domain.Order{
 		ID: "order-1", UserID: "user-1", Status: domain.OrderStatusCreated,
 	}
-	ctx := auth.WithUserID(context.Background(), "user-1")
 
-	out, err := uc.GetOrder(ctx, dto.GetOrderInput{OrderID: "order-1"})
+	out, err := uc.GetOrder(context.Background(), dto.GetOrderInput{
+		CallerID:    "user-1",
+		CallerRoles: []domain.Role{domain.RoleUser},
+		OrderID:     "order-1"})
 	require.NoError(t, err)
 	require.Equal(t, domain.OrderID("order-1"), out.Order.ID)
 }
@@ -50,21 +52,16 @@ func TestGetOrder_Forbidden(t *testing.T) {
 	require.ErrorIs(t, err, er.ErrForbidden)
 }
 
-func TestGetOrder_NoAuth(t *testing.T) {
-	_, uc := setupGetOrderTest()
-
-	_, err := uc.GetOrder(context.Background(), dto.GetOrderInput{OrderID: "order-1"})
-	require.ErrorIs(t, err, er.ErrUnauthenticated)
-}
-
 func TestGetOrder_AdminCanSeeOthers(t *testing.T) {
 	repo, uc := setupGetOrderTest()
 	repo.orders["order-1"] = &domain.Order{
 		ID: "order-1", UserID: "other-user", Status: domain.OrderStatusCreated,
 	}
-	ctx := ctxWithAdmin("admin-1")
 
-	out, err := uc.GetOrder(ctx, dto.GetOrderInput{OrderID: "order-1"})
+	out, err := uc.GetOrder(context.Background(), dto.GetOrderInput{
+		CallerID:    "user-1",
+		CallerRoles: []domain.Role{domain.RoleAdmin},
+		OrderID:     "order-1"})
 	require.NoError(t, err)
 	require.Equal(t, domain.OrderID("order-1"), out.Order.ID)
 }

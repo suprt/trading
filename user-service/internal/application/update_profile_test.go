@@ -26,10 +26,11 @@ func TestUpdateProfile_Success(t *testing.T) {
 	userID := domain.UserID("user")
 	createUser(t, users, userID, []domain.Role{domain.RoleUser})
 
-	ctx := auth.WithUserID(context.Background(), userID)
+	ctx := context.Background()
 
 	newUsername := "new_name"
 	err := uc.UpdateProfile(ctx, dto.UpdateProfileInput{
+		CallerID: userID,
 		Username: &newUsername,
 	})
 	if err != nil {
@@ -50,11 +51,12 @@ func TestUpdateProfile_EmailTaken(t *testing.T) {
 	createUser(t, users, userID, []domain.Role{domain.RoleUser})
 	createUser(t, users, existingID, []domain.Role{domain.RoleUser})
 
-	ctx := auth.WithUserID(context.Background(), userID)
+	ctx := context.Background()
 
 	takenEmail := string(existingID) + "@local"
 	err := uc.UpdateProfile(ctx, dto.UpdateProfileInput{
-		Email: &takenEmail,
+		CallerID: userID,
+		Email:    &takenEmail,
 	})
 	if !errors.Is(err, er.ErrEmailTaken) {
 		t.Fatalf("expected ErrEmailTaken, got %v", err)
@@ -66,10 +68,11 @@ func TestUpdateProfile_Self(t *testing.T) {
 	createUser(t, users, "user-1", []domain.Role{domain.RoleUser})
 
 	ctx := auth.WithUserID(context.Background(), "user-1")
-	ctx = auth.WithIsAdmin(ctx, false)
 
 	newName := "new_name"
-	err := uc.UpdateProfile(ctx, dto.UpdateProfileInput{Username: &newName})
+	err := uc.UpdateProfile(ctx, dto.UpdateProfileInput{
+		CallerID: "user-1",
+		Username: &newName})
 	require.NoError(t, err)
 
 	u, _ := users.GetByID(context.Background(), "user-1")
@@ -83,11 +86,12 @@ func TestUpdateProfile_AdminUpdatesOther(t *testing.T) {
 	createUser(t, users, "user-1", []domain.Role{domain.RoleUser})
 
 	ctx := auth.WithUserID(context.Background(), "admin-1")
-	ctx = auth.WithIsAdmin(ctx, true)
 
 	targetID := domain.UserID("user-1")
 	newName := "renamed_by_admin"
-	err := uc.UpdateProfile(ctx, dto.UpdateProfileInput{UserID: &targetID, Username: &newName})
+	err := uc.UpdateProfile(ctx, dto.UpdateProfileInput{
+		CallerID: "admin-1",
+		UserID:   &targetID, Username: &newName})
 	require.NoError(t, err)
 
 	u, _ := users.GetByID(context.Background(), "user-1")
@@ -101,10 +105,11 @@ func TestUpdateProfile_Forbidden(t *testing.T) {
 	createUser(t, users, "user-2", []domain.Role{domain.RoleUser})
 
 	ctx := auth.WithUserID(context.Background(), "user-1")
-	ctx = auth.WithIsAdmin(ctx, false)
 
 	targetID := domain.UserID("user-2")
 	newName := "hack"
-	err := uc.UpdateProfile(ctx, dto.UpdateProfileInput{UserID: &targetID, Username: &newName})
+	err := uc.UpdateProfile(ctx, dto.UpdateProfileInput{
+		CallerID: "user-1",
+		UserID:   &targetID, Username: &newName})
 	require.ErrorIs(t, err, er.ErrForbidden)
 }

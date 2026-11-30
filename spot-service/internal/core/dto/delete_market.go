@@ -5,5 +5,6 @@ import (
 )
 
 type DeleteMarketInput struct {
-	ID domain.MarketID
+	CallerRoles []domain.Role
+	ID          domain.MarketID
 }

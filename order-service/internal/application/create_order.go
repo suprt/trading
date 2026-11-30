@@ -4,10 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/suprt/trading/order-service/internal/core/auth"
 	"github.com/suprt/trading/order-service/internal/core/domain"
 	"github.com/suprt/trading/order-service/internal/core/dto"
-	er "github.com/suprt/trading/order-service/internal/core/errors"
 	"github.com/suprt/trading/order-service/internal/core/ports/outbound"
 	"google.golang.org/genproto/googleapis/type/money"
 )
@@ -34,23 +32,14 @@ func NewCreateOrderUseCase(
 }
 
 func (uc *CreateOrderUseCase) CreateOrder(ctx context.Context, in dto.CreateOrderInput) (*dto.CreateOrderOutput, error) {
-	callerID, ok := auth.UserIDFromContext(ctx)
-	if !ok {
-		return nil, er.ErrUnauthenticated
-	}
 
 	market, err := uc.spots.GetMarket(ctx, in.MarketID)
 	if err != nil {
 		return nil, err
 	}
 
-	roles, _, err := uc.users.GetUserRoles(ctx, callerID)
-	if err != nil {
-		return nil, err
-	}
-
 	status := domain.OrderStatusCreated
-	if !market.AvailableFor(roles) {
+	if !market.AvailableFor(in.CallerRoles) {
 		status = domain.OrderStatusRejected
 	}
 
@@ -65,7 +54,7 @@ func (uc *CreateOrderUseCase) CreateOrder(ctx context.Context, in dto.CreateOrde
 	}
 	order := &domain.Order{
 		ID:        domain.OrderID(id),
-		UserID:    callerID,
+		UserID:    in.CallerID,
 		MarketID:  in.MarketID,
 		Side:      in.Side,
 		Type:      in.Type,

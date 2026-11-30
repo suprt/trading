@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"errors"
 
-	"github.com/suprt/trading/user-service/internal/core/auth"
 	"github.com/suprt/trading/user-service/internal/core/domain"
 	"github.com/suprt/trading/user-service/internal/core/dto"
 	er "github.com/suprt/trading/user-service/internal/core/errors"
@@ -40,10 +39,6 @@ const tempPasswordLength = 16
 
 func (uc *AdminResetPasswordUseCase) AdminResetPassword(ctx context.Context,
 	in dto.AdminResetPasswordInput) (*dto.AdminResetPasswordOutput, error) {
-	callerID, ok := auth.UserIDFromContext(ctx)
-	if !ok {
-		return nil, er.ErrUnauthenticated
-	}
 
 	tempPass, err := generateTempPass(tempPasswordLength)
 	if err != nil {
@@ -51,7 +46,7 @@ func (uc *AdminResetPasswordUseCase) AdminResetPassword(ctx context.Context,
 	}
 
 	err = uc.uow.Do(ctx, func(ctx context.Context) error {
-		caller, err := uc.users.GetByID(ctx, callerID)
+		caller, err := uc.users.GetByID(ctx, in.CallerID)
 		if err != nil {
 			if errors.Is(err, er.ErrUserNotFound) {
 				return er.ErrUnauthenticated
