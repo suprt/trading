@@ -38,3 +38,8 @@ type UnitOfWork interface {
 type ErrorReporter interface {
 	Report(ctx context.Context, err error, attrs map[string]string)
 }
+
+type IdempotencyStore interface {
+	Get(ctx context.Context, scope string, key string) (*domain.IdempotencyRecord, error)
+	Set(ctx context.Context, scope string, key string, rec *domain.IdempotencyRecord, ttl time.Duration) error
+}

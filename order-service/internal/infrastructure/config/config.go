@@ -35,6 +35,9 @@ type Timeouts struct {
 	TracingInit     time.Duration `env:"TIMEOUT_TRACING_INIT" envDefault:"10s"`
 }
 
+type Idempotency struct {
+	TTL time.Duration `env:"Idempotency_TTL" envDefault:"1h"`
+}
 type Config struct {
 	sharedconfig.Log
 	sharedconfig.Redis
@@ -45,6 +48,7 @@ type Config struct {
 	UserService                      UserService
 	SpotService                      SpotService
 	Timeouts                         Timeouts
+	Idempotency                      Idempotency
 	sharedconfig.CategoryRateLimiter `yaml:"rate_limiter"`
 	sharedconfig.Tracing
 }

@@ -12,6 +12,7 @@ import (
 	orderinters "github.com/suprt/trading/order-service/internal/adapters/inbound/interceptors"
 	orderjwt "github.com/suprt/trading/order-service/internal/adapters/outbound/jwt"
 	"github.com/suprt/trading/order-service/internal/adapters/outbound/postgres"
+	"github.com/suprt/trading/order-service/internal/adapters/outbound/rediscache"
 	"github.com/suprt/trading/order-service/internal/adapters/outbound/spotclient"
 	"github.com/suprt/trading/order-service/internal/adapters/outbound/userclient"
 	"github.com/suprt/trading/order-service/internal/application"
@@ -206,11 +207,27 @@ func Module(cfg orderconfig.Config) fx.Option {
 				},
 			),
 		),
+		//-- IdempotencyStore --
+		fx.Provide(
+			func(cfg orderconfig.Config) application.CreateOrderCfg {
+				return application.CreateOrderCfg{
+					IdemTTL: cfg.Idempotency.TTL,
+				}
+			},
+		),
+		fx.Provide(
+			func(cfg orderconfig.Config) application.CancelOrderCfg {
+				return application.CancelOrderCfg{
+					IdemTTL: cfg.Idempotency.TTL,
+				}
+			},
+		),
 
 		// --- Outbound adapters ---
 		fx.Provide(
 			fx.Annotate(postgres.NewOrderRepo, fx.As(new(outbound.OrderRepository))),
 			fx.Annotate(idgen.NewUUIDGen, fx.As(new(outbound.IDGenerator))),
+			fx.Annotate(rediscache.NewIdempotencyStore, fx.As(new(outbound.IdempotencyStore))),
 		),
 
 		// --- Use cases ---

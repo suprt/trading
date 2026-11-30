@@ -199,6 +199,14 @@ func Module(cfg spotconfig.Config) fx.Option {
 			},
 		),
 
+		fx.Provide(
+			func(cfg spotconfig.Config) application.CreateMarketConfig {
+				return application.CreateMarketConfig{
+					IdempotencyTTL: cfg.Idempotency.TTL,
+				}
+			},
+		),
+
 		//-- Outbound adapters --
 		fx.Provide(
 			postgres.NewMarketRepo,
@@ -208,6 +216,7 @@ func Module(cfg spotconfig.Config) fx.Option {
 					return cached.NewMarketRepo(repo, cache, rep)
 				},
 			),
+			fx.Annotate(rediscache.NewIdempotencyStore, fx.As(new(outbound.IdempotencyStore))),
 		),
 
 		// --- Use cases ---

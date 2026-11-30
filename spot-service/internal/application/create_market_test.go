@@ -3,6 +3,7 @@ package application_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -15,7 +16,9 @@ import (
 func setupCreateMarketTest() (*mockMarketRepo, *application.CreateMarketUseCase) {
 	repo := newMockMarketRepo()
 	ids := &mockIDGen{id: "new-id"}
-	uc := application.NewCreateMarketUseCase(repo, ids) // без users
+	idemStore := &mockIdempotencyStore{}
+	reporter := &mockErrorReporter{}
+	uc := application.NewCreateMarketUseCase(repo, ids, idemStore, reporter, application.CreateMarketConfig{IdempotencyTTL: time.Hour}) // без users
 	return repo, uc
 }
 
@@ -58,4 +61,31 @@ func TestCreateMarket_NameTaken(t *testing.T) {
 		Enabled:     true,
 	})
 	require.ErrorIs(t, err, er.ErrMarketNameTaken)
+}
+
+func TestCreateMarket_Idempotency(t *testing.T) {
+	repo := newMockMarketRepo()
+	ids := &mockIDGen{id: "new-id"}
+	idemStore := newMockIdempotencyStore()
+	uc := application.NewCreateMarketUseCase(repo, ids, idemStore, &mockErrorReporter{}, application.CreateMarketConfig{IdempotencyTTL: 10 * time.Minute})
+
+	input := dto.CreateMarketInput{
+		CallerRoles:    []domain.Role{domain.RoleAdmin},
+		IdempotencyKey: "key-1",
+		Name:           "BTC/USDT",
+		Enabled:        true,
+	}
+
+	// 1. Первый вызов — создает
+	out1, err := uc.CreateMarket(context.Background(), input)
+	require.NoError(t, err)
+	require.Equal(t, "new-id", string(out1.Market.ID))
+
+	// 2. Второй вызов с тем же ключом — возвращает из кэша (ids.New() не вызывается, так как mockIDGen всегда вернет "new-id", но мы проверяем, что репо не изменилось)
+	// Чтобы точно убедиться, что это из кэша, поменяем ID в моке (если бы он создавал заново, был бы "another-id")
+	ids.id = "another-id"
+
+	out2, err := uc.CreateMarket(context.Background(), input)
+	require.NoError(t, err)
+	require.Equal(t, "new-id", string(out2.Market.ID)) // Вернулся старый ID
 }

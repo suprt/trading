@@ -5,10 +5,11 @@ import (
 )
 
 type CreateMarketInput struct {
-	CallerRoles   []domain.Role
-	Name          string
-	RequiredRoles []domain.Role
-	Enabled       bool
+	CallerRoles    []domain.Role
+	IdempotencyKey string
+	Name           string
+	RequiredRoles  []domain.Role
+	Enabled        bool
 }
 
 type CreateMarketOutput struct {

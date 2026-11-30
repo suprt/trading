@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	commonv1 "github.com/suprt/trading/proto/common/v1"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
 	spotv1 "github.com/suprt/trading/proto/spot/v1"
@@ -139,4 +140,49 @@ func TestE2E_UpdateMarket_InvalidName(t *testing.T) {
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
+}
+
+func TestE2E_CreateMarket_Idempotency(t *testing.T) {
+	client, cleanup := setupTestServer(t, []string{"ADMIN"}) // fakeUserClient вернет ADMIN
+	defer cleanup()
+
+	ctx := authCtx(t, "admin-1", []string{"ADMIN"})
+	// Прокидываем idempotency-key в metadata
+	ctx = metadata.AppendToOutgoingContext(ctx, "idempotency-key", "market-idem-key-999")
+
+	req := &spotv1.CreateMarketRequest{
+		Name:          "SLL/USDT",
+		RequiredRoles: []commonv1.Role{commonv1.Role_ROLE_USER},
+		Enabled:       true,
+	}
+
+	// 1. Первый вызов — должен создать рынок
+	resp1, err := client.CreateMarket(ctx, req)
+	require.NoError(t, err)
+	require.NotEmpty(t, resp1.Market.MarketId)
+	require.Equal(t, "SLL/USDT", resp1.Market.Name)
+
+	// 2. Второй вызов с тем же ключом — должен вернуть тот же рынок из кэша
+	resp2, err := client.CreateMarket(ctx, req)
+	require.NoError(t, err)
+	require.Equal(t, resp1.Market.MarketId, resp2.Market.MarketId, "Idempotency failed: got different market IDs")
+	require.Equal(t, resp1.Market.CreatedAt, resp2.Market.CreatedAt) // Проверяем, что это тот же объект
+
+	// 3. Проверяем, что в БД только один такой рынок
+	// Для этого используем ListAllMarkets (так как ViewMarkets фильтрует по ролям)
+	listCtx := authCtx(t, "admin-1", []string{"ADMIN"})
+	listResp, err := client.ListAllMarkets(listCtx, &spotv1.ListAllMarketsRequest{
+		IncludeDeleted:  true,
+		IncludeDisabled: true,
+		PageSize:        10,
+	})
+	require.NoError(t, err)
+
+	var count int
+	for _, m := range listResp.Markets {
+		if m.Name == "SLL/USDT" {
+			count++
+		}
+	}
+	require.Equal(t, 1, count, "Expected exactly 1 market with name SLL/USDT, but found %d", count)
 }

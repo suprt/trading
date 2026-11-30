@@ -3,6 +3,7 @@ package application_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -22,8 +23,9 @@ func setupCreateOrderTest() (*mockOrderRepo, *mockUserClient, *mockSpotClient, *
 		RequiredRoles: nil, // доступен всем
 	}}
 	ids := &mockIDGen{id: "order-1"}
-
-	uc := application.NewCreateOrderUseCase(repo, users, spots, ids)
+	reporter := &mockErrorReporter{}
+	idemStore := newMockIdempotencyStore()
+	uc := application.NewCreateOrderUseCase(repo, users, spots, ids, idemStore, reporter, application.CreateOrderCfg{IdemTTL: time.Hour})
 	return repo, users, spots, uc
 }
 
@@ -111,4 +113,32 @@ func TestCreateOrder_RejectedNoRole(t *testing.T) {
 	saved, ok := repo.orders["order-1"]
 	require.True(t, ok)
 	require.Equal(t, domain.OrderStatusRejected, saved.Status)
+}
+
+func TestCreateOrder_Idempotency(t *testing.T) {
+	repo, _, _, uc := setupCreateOrderTest()
+
+	input := dto.CreateOrderInput{
+		CallerID:       "user-1",
+		CallerRoles:    []domain.Role{domain.RoleUser},
+		IdempotencyKey: "key-create-1",
+		MarketID:       "market-1",
+		Side:           domain.OrderSideBuy,
+		Type:           domain.OrderTypeMarket,
+		Quantity:       dec("1"),
+	}
+
+	out1, err := uc.CreateOrder(context.Background(), input)
+	require.NoError(t, err)
+
+	// Проверяем, что в репо 1 заказ
+	require.Len(t, repo.orders, 1)
+
+	// Повторный вызов
+	out2, err := uc.CreateOrder(context.Background(), input)
+	require.NoError(t, err)
+	require.Equal(t, out1.Order.ID, out2.Order.ID)
+
+	// Проверяем, что в репо все еще 1 заказ (не создался дубль)
+	require.Len(t, repo.orders, 1)
 }

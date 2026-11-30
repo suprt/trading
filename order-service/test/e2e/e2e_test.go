@@ -9,6 +9,7 @@ import (
 	"google.golang.org/genproto/googleapis/type/decimal"
 	"google.golang.org/genproto/googleapis/type/money"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
 	"github.com/suprt/trading/order-service/internal/core/domain"
@@ -287,4 +288,36 @@ func TestE2E_RateLimit_AdminSkip(t *testing.T) {
 		})
 		require.NotEqual(t, codes.ResourceExhausted, status.Code(err))
 	}
+}
+
+func TestE2E_CreateOrder_Idempotency(t *testing.T) {
+	env := setupTestServer(t, []domain.Role{domain.RoleUser}, defaultMarkets(), 100)
+	defer env.cleanup()
+
+	// Формируем контекст с JWT и idempotency-key
+	ctx := authCtx(t, userID, []string{"USER"})
+	ctx = metadata.AppendToOutgoingContext(ctx, "idempotency-key", "unique-key-123")
+
+	req := &orderv1.CreateOrderRequest{
+		MarketId: string(marketID),
+		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
+		Type:     orderv1.OrderType_ORDER_TYPE_LIMIT,
+		Price:    &money.Money{CurrencyCode: "USDT", Units: 60000},
+		Quantity: &decimal.Decimal{Value: "1"},
+	}
+
+	// 1. Первый вызов — создает заказ
+	resp1, err := env.client.CreateOrder(ctx, req)
+	require.NoError(t, err)
+	require.NotEmpty(t, resp1.Order.Id)
+
+	// 2. Второй вызов с тем же ключом — должен вернуть ТОТ ЖЕ заказ
+	resp2, err := env.client.CreateOrder(ctx, req)
+	require.NoError(t, err)
+	require.Equal(t, resp1.Order.Id, resp2.Order.Id, "Idempotency failed: got different order IDs")
+
+	// 3. Проверяем, что в базе действительно только один заказ (через ListOrders)
+	listResp, err := env.client.ListOrders(ctx, &orderv1.ListOrdersRequest{PageSize: 10})
+	require.NoError(t, err)
+	require.Len(t, listResp.Orders, 1, "Expected exactly 1 order in DB, but found duplicates")
 }

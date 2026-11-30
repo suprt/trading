@@ -139,3 +139,20 @@ func usdt(units int64, nanos int32) *money.Money {
 func dec(val string) *decimal.Decimal {
 	return &decimal.Decimal{Value: val}
 }
+
+type mockIdempotencyStore struct {
+	data map[string]*domain.IdempotencyRecord
+}
+
+func newMockIdempotencyStore() *mockIdempotencyStore {
+	return &mockIdempotencyStore{data: make(map[string]*domain.IdempotencyRecord)}
+}
+
+func (m *mockIdempotencyStore) Get(_ context.Context, scope string, key string) (*domain.IdempotencyRecord, error) {
+	return m.data[scope+":"+key], nil
+}
+
+func (m *mockIdempotencyStore) Set(_ context.Context, scope string, key string, rec *domain.IdempotencyRecord, _ time.Duration) error {
+	m.data[scope+":"+key] = rec
+	return nil
+}

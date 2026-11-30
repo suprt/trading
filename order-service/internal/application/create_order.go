@@ -11,10 +11,16 @@ import (
 )
 
 type CreateOrderUseCase struct {
-	orders outbound.OrderRepository
-	users  outbound.UserClient
-	spots  outbound.SpotClient
-	ids    outbound.IDGenerator
+	orders    outbound.OrderRepository
+	users     outbound.UserClient
+	spots     outbound.SpotClient
+	ids       outbound.IDGenerator
+	idemStore outbound.IdempotencyStore
+	reporter  outbound.ErrorReporter
+	idemTTL   time.Duration
+}
+type CreateOrderCfg struct {
+	IdemTTL time.Duration
 }
 
 func NewCreateOrderUseCase(
@@ -22,16 +28,32 @@ func NewCreateOrderUseCase(
 	users outbound.UserClient,
 	spots outbound.SpotClient,
 	ids outbound.IDGenerator,
+	idemStore outbound.IdempotencyStore,
+	reporter outbound.ErrorReporter,
+	cfg CreateOrderCfg,
 ) *CreateOrderUseCase {
 	return &CreateOrderUseCase{
-		orders: orders,
-		users:  users,
-		spots:  spots,
-		ids:    ids,
+		orders:    orders,
+		users:     users,
+		spots:     spots,
+		ids:       ids,
+		idemStore: idemStore,
+		reporter:  reporter,
+		idemTTL:   cfg.IdemTTL,
 	}
 }
 
 func (uc *CreateOrderUseCase) CreateOrder(ctx context.Context, in dto.CreateOrderInput) (*dto.CreateOrderOutput, error) {
+
+	if in.IdempotencyKey != "" {
+		rec, err := uc.idemStore.Get(ctx, "create_order", in.IdempotencyKey)
+		if err != nil {
+			uc.reporter.Report(ctx, err, map[string]string{"op": "idempotency_get", "key": in.IdempotencyKey})
+		}
+		if rec != nil && rec.Order != nil {
+			return &dto.CreateOrderOutput{Order: rec.Order}, nil
+		}
+	}
 
 	market, err := uc.spots.GetMarket(ctx, in.MarketID)
 	if err != nil {
@@ -69,5 +91,11 @@ func (uc *CreateOrderUseCase) CreateOrder(ctx context.Context, in dto.CreateOrde
 		return nil, err
 	}
 
+	if in.IdempotencyKey != "" {
+		rec := &domain.IdempotencyRecord{Order: order}
+		if err := uc.idemStore.Set(ctx, "create_order", in.IdempotencyKey, rec, uc.idemTTL); err != nil {
+			uc.reporter.Report(ctx, err, map[string]string{"op": "idempotency_set", "key": in.IdempotencyKey})
+		}
+	}
 	return &dto.CreateOrderOutput{Order: order}, nil
 }

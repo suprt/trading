@@ -18,6 +18,7 @@ type Config struct {
 	Postgres                 Postgres
 	Cache                    Cache
 	Timeouts                 Timeouts
+	Idempotency              Idempotency
 	sharedconfig.RateLimiter `yaml:"rate_limiter"`
 	Auth                     Auth `yaml:"auth"`
 	Seed                     Seed `yaml:"seed"`
@@ -29,6 +30,9 @@ type Timeouts struct {
 }
 type UserService struct {
 	Addr string `env:"USER_SERVICE_ADDR" envDefault:"user-service:50051"`
+}
+type Idempotency struct {
+	TTL time.Duration `env:"Idempotency_TTL" envDefault:"1h"`
 }
 
 type Internal struct {
