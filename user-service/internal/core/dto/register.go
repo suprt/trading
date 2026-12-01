@@ -1,6 +1,8 @@
 package dto
 
-import "github.com/suprt/trading/user-service/internal/core/domain"
+import (
+	"github.com/suprt/trading/user-service/internal/core/domain"
+)
 
 type RegisterInput struct {
 	Email          string
@@ -10,5 +12,8 @@ type RegisterInput struct {
 }
 
 type RegisterOutput struct {
-	UserID domain.UserID
+	UserID          domain.UserID
+	AccessToken     domain.AccessToken
+	RefreshToken    domain.RefreshToken
+	AccessExpiresIn int64
 }

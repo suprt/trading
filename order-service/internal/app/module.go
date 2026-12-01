@@ -158,7 +158,7 @@ func Module(cfg orderconfig.Config) fx.Option {
 					sharedinters.XRequestID(),
 					sharedinters.UnaryValidation(validator),
 					sharedinters.Logger(logger),
-					orderinters.UnaryAuth(tokens),
+					orderinters.UnaryAuth(tokens, redisClient, errReporter, cfg.Timeouts.RedisRVCheck),
 					sharedinters.UnaryCategoryRateLimiter(redisClient, rlCfg, authInfo, errReporter),
 				}
 			},

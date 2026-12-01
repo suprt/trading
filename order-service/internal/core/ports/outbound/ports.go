@@ -24,7 +24,7 @@ type SpotClient interface {
 }
 
 type TokenIssuer interface {
-	ParseAccess(token domain.AccessToken) (domain.UserID, []domain.Role, error)
+	ParseAccess(token domain.AccessToken) (domain.UserID, []domain.Role, int64, error)
 }
 
 type IDGenerator interface {

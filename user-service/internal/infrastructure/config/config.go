@@ -45,6 +45,7 @@ type Timeouts struct {
 	PostgresConnect time.Duration `env:"TIMEOUT_POSTGRES_CONNECT" envDefault:"10s"`
 	SessionCleanup  time.Duration `env:"TIMEOUT_SESSION_CLEANUP"  envDefault:"30s"`
 	TracingInit     time.Duration `env:"TIMEOUT_TRACING_INIT" envDefault:"10s"`
+	RedisRVCheck    time.Duration `env:"TIMEOUT_REDIS_RV_CHECK" envDefault:"500ms"`
 }
 type Sessions struct {
 	CleanupEnabled  bool          `env:"SESSIONS_CLEANUP_ENABLED"  envDefault:"true"`
@@ -52,11 +53,13 @@ type Sessions struct {
 }
 
 type Idempotency struct {
-	TTL time.Duration `env:"Idempotency_TTL" envDefault:"1h"`
+	TTL         time.Duration `env:"Idempotency_TTL" envDefault:"1h"`
+	RegisterTTL time.Duration `env:"IDEMPOTENCY_REGISTER_TTL" envDefault:"10m"`
 }
 type Cache struct {
 	UserTTL         time.Duration `env:"CACHE_USER_TTL" envDefault:"2h"`
 	UserNotFoundTTL time.Duration `env:"CACHE_USER_NOT_FOUND_TTL" envDefault:"30s"`
+	RolesVersionTTL time.Duration `env:"CACHE_ROLES_VERSION_TTL" envDefault:"24h"`
 }
 type Auth struct {
 	Whitelist map[string]struct{}

@@ -20,12 +20,8 @@ func NewListUsersUseCase(users outbound.UserRepository) *ListUsersUseCase {
 
 func (uc *ListUsersUseCase) ListUsers(ctx context.Context, in dto.ListUsersInput) (*dto.ListUsersOutput, error) {
 
-	caller, err := uc.users.GetByID(ctx, in.CallerID)
-	if err != nil {
+	if err := checkAdmin(ctx, uc.users, in.CallerID, in.CallerRoles); err != nil {
 		return nil, err
-	}
-	if !caller.HasRole(domain.RoleAdmin) {
-		return nil, er.ErrForbidden
 	}
 
 	limit := int(in.PageSize)
@@ -35,6 +31,7 @@ func (uc *ListUsersUseCase) ListUsers(ctx context.Context, in dto.ListUsersInput
 
 	var afterCreatedAt time.Time
 	var afterID domain.UserID
+	var err error
 	if in.PageToken != "" {
 		afterCreatedAt, afterID, err = decode(in.PageToken)
 		if err != nil {

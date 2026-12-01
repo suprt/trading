@@ -89,7 +89,7 @@ func (r *UserRepo) GetByEmail(ctx context.Context, email string) (*domain.User, 
 		return u, nil
 	}
 	if !errors.Is(err, er.ErrCacheMiss) {
-		r.reporter.Report(ctx, err, map[string]string{"op": "cache_get_by_email", "user_id": string(u.ID), "email": email})
+		r.reporter.Report(ctx, err, map[string]string{"op": "cache_get_by_email", "email": email})
 	}
 
 	u, err = r.next.GetByEmail(ctx, email)

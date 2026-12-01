@@ -12,7 +12,7 @@ import (
 )
 
 func TestRemoveRole_Success(t *testing.T) {
-	users, sessions, _, uc := setupRoleTest()
+	users, sessions, _, _, uc := setupRoleTest()
 
 	adminID := domain.UserID("admin")
 	targetID := domain.UserID("user")
@@ -49,7 +49,7 @@ func TestRemoveRole_Success(t *testing.T) {
 }
 
 func TestRemoveRole_Forbidden(t *testing.T) {
-	users, _, _, uc := setupRoleTest()
+	users, _, _, _, uc := setupRoleTest()
 
 	userID := domain.UserID("user")
 	createUser(t, users, userID, []domain.Role{domain.RoleUser, domain.RoleTrader})
@@ -68,7 +68,7 @@ func TestRemoveRole_Forbidden(t *testing.T) {
 }
 
 func TestRemoveRole_Idempotent(t *testing.T) {
-	users, _, _, uc := setupRoleTest()
+	users, _, _, _, uc := setupRoleTest()
 
 	adminID := domain.UserID("admin")
 	targetID := domain.UserID("user")

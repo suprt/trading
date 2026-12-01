@@ -41,7 +41,10 @@ func (h *Handler) Register(ctx context.Context, req *userv1.RegisterRequest) (*u
 		return nil, mapErr(err)
 	}
 	return &userv1.RegisterResponse{
-		UserId: string(out.UserID),
+		UserId:          string(out.UserID),
+		AccessToken:     out.AccessToken.String(),
+		RefreshToken:    out.RefreshToken.String(),
+		AccessExpiresIn: out.AccessExpiresIn,
 	}, nil
 }
 
@@ -108,11 +111,16 @@ func (h *Handler) GetSelfProfile(ctx context.Context, _ *userv1.GetSelfProfileRe
 
 func (h *Handler) GetUserByID(ctx context.Context, req *userv1.GetUserByIDRequest) (*userv1.GetUserByIDResponse, error) {
 	callerID, ok := auth.UserIDFromContext(ctx)
+
 	if !ok {
 		return nil, mapErr(er.ErrUnauthenticated)
 	}
+
+	callerRoles := auth.RolesFromContext(ctx)
+
 	out, err := h.userService.GetUserByID(ctx, dto.GetUserByIDInput{
 		CallerID: callerID,
+		CallerRoles: callerRoles,
 		UserID:   domain.UserID(req.GetUserId()),
 	})
 	if err != nil {
@@ -128,12 +136,16 @@ func (h *Handler) AddRole(ctx context.Context, req *userv1.AddRoleRequest) (*use
 	if !ok {
 		return nil, mapErr(er.ErrUnauthenticated)
 	}
+
+	callerRoles:= auth.RolesFromContext(ctx)
+
 	role, err := roleFromProto(req.GetRole())
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	if err := h.userService.AddRole(ctx, dto.AddRoleInput{
 		CallerID: callerID,
+		CallerRoles: callerRoles,
 		UserID:   domain.UserID(req.GetUserId()),
 		Role:     role,
 	}); err != nil {
@@ -147,12 +159,16 @@ func (h *Handler) RemoveRole(ctx context.Context, req *userv1.RemoveRoleRequest)
 	if !ok {
 		return nil, mapErr(er.ErrUnauthenticated)
 	}
+
+	callerRoles := auth.RolesFromContext(ctx)
+
 	role, err := roleFromProto(req.GetRole())
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	if err := h.userService.RemoveRole(ctx, dto.RemoveRoleInput{
 		CallerID: callerID,
+		CallerRoles: callerRoles,
 		UserID:   domain.UserID(req.GetUserId()),
 		Role:     role,
 	}); err != nil {
@@ -182,8 +198,11 @@ func (h *Handler) UpdateProfile(ctx context.Context, req *userv1.UpdateProfileRe
 	if !ok {
 		return nil, mapErr(er.ErrUnauthenticated)
 	}
+	callerRoles := auth.RolesFromContext(ctx)
+
 	in := dto.UpdateProfileInput{
 		CallerID: callerID,
+		CallerRoles: callerRoles,
 	}
 	if req.UserId != nil {
 		uid := domain.UserID(req.GetUserId())
@@ -224,8 +243,11 @@ func (h *Handler) AdminResetPassword(ctx context.Context,
 	if !ok {
 		return nil, mapErr(er.ErrUnauthenticated)
 	}
+
+	callerRoles := auth.RolesFromContext(ctx)
 	out, err := h.userService.AdminResetPassword(ctx, dto.AdminResetPasswordInput{
 		CallerID: callerID,
+		CallerRoles: callerRoles,
 		UserID:   domain.UserID(req.GetUserId()),
 	})
 	if err != nil {
@@ -242,8 +264,11 @@ func (h *Handler) ListUsers(ctx context.Context, req *userv1.ListUsersRequest) (
 	if !ok {
 		return nil, mapErr(er.ErrUnauthenticated)
 	}
+	callerRoles := auth.RolesFromContext(ctx)
+
 	out, err := h.userService.ListUsers(ctx, dto.ListUsersInput{
 		CallerID:  callerID,
+		CallerRoles: callerRoles,
 		PageSize:  req.GetPageSize(),
 		PageToken: req.GetPageToken(),
 	})

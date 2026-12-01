@@ -19,8 +19,8 @@ func NewIdempotencyStore(client *redis.Client) *IdempotencyStore {
 	return &IdempotencyStore{client: client}
 }
 
-func (s *IdempotencyStore) Get(ctx context.Context, key string) (*domain.IdempotencyRecord, error) {
-	data, err := s.client.Get(ctx, idemKey(key)).Bytes()
+func (s *IdempotencyStore) Get(ctx context.Context, scope string, key string) (*domain.IdempotencyRecord, error) {
+	data, err := s.client.Get(ctx, idemKey(scope, key)).Bytes()
 	if errors.Is(err, redis.Nil) {
 		return nil, nil
 	}
@@ -35,15 +35,15 @@ func (s *IdempotencyStore) Get(ctx context.Context, key string) (*domain.Idempot
 	return &rec, nil
 }
 
-func (s *IdempotencyStore) Set(ctx context.Context, key string, rec *domain.IdempotencyRecord,
+func (s *IdempotencyStore) Set(ctx context.Context, scope string, key string, rec *domain.IdempotencyRecord,
 	ttl time.Duration) error {
 	data, err := json.Marshal(rec)
 	if err != nil {
 		return err
 	}
-	return s.client.Set(ctx, idemKey(key), data, ttl).Err()
+	return s.client.Set(ctx, idemKey(scope, key), data, ttl).Err()
 }
 
-func idemKey(key string) string {
-	return fmt.Sprintf("idem:%s", key)
+func idemKey(scope string, key string) string {
+	return fmt.Sprintf("idem:%s:%s", scope, key)
 }

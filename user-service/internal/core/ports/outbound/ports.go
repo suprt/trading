@@ -68,6 +68,11 @@ type ErrorReporter interface {
 }
 
 type IdempotencyStore interface {
-	Get(ctx context.Context, key string) (*domain.IdempotencyRecord, error)
-	Set(ctx context.Context, key string, rec *domain.IdempotencyRecord, ttl time.Duration) error
+	Get(ctx context.Context, scope string, key string) (*domain.IdempotencyRecord, error)
+	Set(ctx context.Context, scope string, key string, rec *domain.IdempotencyRecord, ttl time.Duration) error
+}
+
+type RolesVersionStore interface {
+	Get(ctx context.Context, userID domain.UserID) (rv int64, found bool, err error)
+	Set(ctx context.Context, userID domain.UserID, rv int64) error
 }

@@ -42,3 +42,7 @@ func NewClient(cfg Config, reporter ErrorReporter) (*redis.Client, error) {
 
 	return client, nil
 }
+
+func RoleVersionKey(userID string) string {
+	return fmt.Sprintf("user:rv:%s", userID)
+}

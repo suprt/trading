@@ -2,11 +2,9 @@ package application
 
 import (
 	"context"
-	"errors"
 
 	"github.com/suprt/trading/user-service/internal/core/domain"
 	"github.com/suprt/trading/user-service/internal/core/dto"
-	er "github.com/suprt/trading/user-service/internal/core/errors"
 	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
 )
 
@@ -21,18 +19,11 @@ func NewGetUserByIDUseCase(users outbound.UserRepository) *GetUserByIDUseCase {
 func (uc *GetUserByIDUseCase) GetUserByID(ctx context.Context, in dto.GetUserByIDInput) (*dto.GetUserByIDOutput, error) {
 
 	var target *domain.User
-	caller, err := uc.users.GetByID(ctx, in.CallerID)
-	if err != nil {
-		if errors.Is(err, er.ErrUserNotFound) {
-			return nil, er.ErrUnauthenticated
-		}
+	if err := checkAdmin(ctx, uc.users, in.CallerID, in.CallerRoles); err != nil {
 		return nil, err
 	}
-	if !caller.HasRole(domain.RoleAdmin) {
-		return nil, er.ErrForbidden
-	}
 
-	target, err = uc.users.GetByID(ctx, in.UserID)
+	target, err := uc.users.GetByID(ctx, in.UserID)
 	if err != nil {
 		return nil, err // NotFound - можем сообщить админу, что юзера нет
 	}

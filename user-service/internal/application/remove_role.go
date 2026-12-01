@@ -2,49 +2,49 @@ package application
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/suprt/trading/user-service/internal/core/domain"
 	"github.com/suprt/trading/user-service/internal/core/dto"
-	er "github.com/suprt/trading/user-service/internal/core/errors"
 	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
 )
 
 type RemoveRoleUseCase struct {
-	users outbound.UserRepository
-	ses   outbound.SessionRepository
-	uow   outbound.UnitOfWork
+	users    outbound.UserRepository
+	ses      outbound.SessionRepository
+	rvStore  outbound.RolesVersionStore
+	reporter outbound.ErrorReporter
+	uow      outbound.UnitOfWork
 }
 
 func NewRemoveRoleUseCase(
 	users outbound.UserRepository,
 	ses outbound.SessionRepository,
+	rvStore outbound.RolesVersionStore,
+	reporter outbound.ErrorReporter,
 	uow outbound.UnitOfWork,
 ) *RemoveRoleUseCase {
 	return &RemoveRoleUseCase{
-		users: users,
-		ses:   ses,
-		uow:   uow,
+		users:    users,
+		ses:      ses,
+		rvStore:  rvStore,
+		reporter: reporter,
+		uow:      uow,
 	}
 }
 
 func (uc *RemoveRoleUseCase) RemoveRole(ctx context.Context, in dto.RemoveRoleInput) error {
-
-	return uc.uow.Do(ctx, func(ctx context.Context) error {
-		caller, err := uc.users.GetByID(ctx, in.CallerID)
-		if err != nil {
-			if errors.Is(err, er.ErrUserNotFound) {
-				return er.ErrUnauthenticated
-			}
+	var (
+		target  = &domain.User{}
+		updated bool
+	)
+	err := uc.uow.Do(ctx, func(ctx context.Context) error {
+		if err := checkAdmin(ctx, uc.users, in.CallerID, in.CallerRoles); err != nil {
 			return err
 		}
 
-		if !caller.HasRole(domain.RoleAdmin) {
-			return er.ErrForbidden
-		}
-
-		target, err := uc.users.GetByID(ctx, in.UserID)
+		var err error
+		target, err = uc.users.GetByID(ctx, in.UserID)
 		if err != nil {
 			return err
 		}
@@ -69,7 +69,23 @@ func (uc *RemoveRoleUseCase) RemoveRole(ctx context.Context, in dto.RemoveRoleIn
 		}
 
 		//Понижение - принудительный релогин, удаляем рефреш токен
-		return uc.ses.DeleteByUserID(ctx, target.ID)
+		if err := uc.ses.DeleteByUserID(ctx, target.ID); err != nil {
+			return err
+		}
+		updated = true
+		return nil
 	})
+	if err != nil {
+		return err
+	}
 
+	if updated {
+		if err := uc.rvStore.Set(ctx, target.ID, target.RolesVersion); err != nil {
+			uc.reporter.Report(ctx, err, map[string]string{
+				"op":      "rv_store_set",
+				"user_id": string(target.ID),
+			})
+		}
+	}
+	return nil
 }

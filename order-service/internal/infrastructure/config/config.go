@@ -33,6 +33,7 @@ type SpotService struct {
 type Timeouts struct {
 	PostgresConnect time.Duration `env:"TIMEOUT_POSTGRES_CONNECT" envDefault:"10s"`
 	TracingInit     time.Duration `env:"TIMEOUT_TRACING_INIT" envDefault:"10s"`
+	RedisRVCheck    time.Duration `env:"TIMEOUT_REDIS_RV_CHECK" envDefault:"500ms"`
 }
 
 type Idempotency struct {

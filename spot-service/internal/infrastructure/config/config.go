@@ -27,6 +27,7 @@ type Config struct {
 type Timeouts struct {
 	PostgresConnect time.Duration `env:"TIMEOUT_POSTGRES_CONNECT" envDefault:"10s"`
 	TracingInit     time.Duration `env:"TIMEOUT_TRACING_INIT" envDefault:"10s"`
+	RedisRVCheck    time.Duration `env:"TIMEOUT_REDIS_RV_CHECK" envDefault:"500ms"`
 }
 type UserService struct {
 	Addr string `env:"USER_SERVICE_ADDR" envDefault:"user-service:50051"`

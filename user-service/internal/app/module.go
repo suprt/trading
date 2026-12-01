@@ -36,7 +36,6 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
-
 func Module(cfg userconfig.Config) fx.Option {
 	return fx.Module("user",
 		fx.Provide(func() userconfig.Config {
@@ -177,16 +176,22 @@ func Module(cfg userconfig.Config) fx.Option {
 		// -- Validator
 		fx.Provide(protovalidate.New),
 
+		fx.Provide(
+			func(client *redis.Client, cfg userconfig.Config) outbound.RolesVersionStore {
+				return rediscache.NewRolesVersionStore(client, cfg.Cache.RolesVersionTTL)
+			},
+		),
 		// -- Interceptors --
 		fx.Provide(
 			func(
 				logger *zap.Logger,
 				tokens outbound.TokenIssuer,
-				userRepo outbound.UserRepository,
+				rvStore outbound.RolesVersionStore,
 				cfg userconfig.Config,
 				redisClient *redis.Client,
 				rlCfg sharedinters.RateLimiterConfig,
 				errReporter sharedinters.ErrorReporter,
+				outReporter outbound.ErrorReporter,
 				validator protovalidate.Validator,
 			) []grpc.UnaryServerInterceptor {
 				return []grpc.UnaryServerInterceptor{
@@ -194,7 +199,7 @@ func Module(cfg userconfig.Config) fx.Option {
 					sharedinters.XRequestID(),
 					sharedinters.UnaryValidation(validator),
 					sharedinters.Logger(logger),
-					userinters.UnaryAuth(tokens, cfg.Auth.Whitelist, cfg.Internal.Secret),
+					userinters.UnaryAuth(tokens, rvStore, outReporter, cfg.Auth.Whitelist, cfg.Internal.Secret, cfg.Timeouts.RedisRVCheck),
 					sharedinters.UnaryRateLimiter(redisClient, rlCfg, errReporter),
 				}
 			},
@@ -204,7 +209,9 @@ func Module(cfg userconfig.Config) fx.Option {
 		fx.Provide(
 			func(cfg userconfig.Config) application.RegisterConfig {
 				return application.RegisterConfig{
-					IdempotencyTTL: cfg.Idempotency.TTL,
+					IdempotencyTTL: cfg.Idempotency.RegisterTTL,
+					AccessTTL:      cfg.JWT.AccessTTL,
+					RefreshTTL:     cfg.JWT.RefreshTTL,
 				}
 			},
 		),

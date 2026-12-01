@@ -3,6 +3,7 @@ package interceptors
 import (
 	"context"
 	"strings"
+	"time"
 
 	"github.com/suprt/trading/user-service/internal/core/auth"
 	"github.com/suprt/trading/user-service/internal/core/domain"
@@ -13,7 +14,14 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func UnaryAuth(tokens outbound.TokenIssuer, wl map[string]struct{}, internalSecret string) grpc.UnaryServerInterceptor {
+func UnaryAuth(
+	tokens outbound.TokenIssuer,
+	rvStore outbound.RolesVersionStore,
+	reporter outbound.ErrorReporter,
+	wl map[string]struct{},
+	internalSecret string,
+	rvCheckTimeout time.Duration,
+) grpc.UnaryServerInterceptor {
 
 	return func(
 		ctx context.Context,
@@ -21,16 +29,14 @@ func UnaryAuth(tokens outbound.TokenIssuer, wl map[string]struct{}, internalSecr
 		info *grpc.UnaryServerInfo,
 		handler grpc.UnaryHandler,
 	) (any, error) {
-		
+
 		if info.FullMethod == "/user.v1.UserService/GetUserRoles" {
 			md, _ := metadata.FromIncomingContext(ctx)
 			if vals := md.Get("x-internal-secret"); len(vals) > 0 && vals[0] == internalSecret {
-				return handler(ctx, req) 
+				return handler(ctx, req)
 			}
 			return nil, status.Error(codes.PermissionDenied, "internal only")
 		}
-
-
 
 		if _, exist := wl[info.FullMethod]; exist {
 			return handler(ctx, req)
@@ -51,12 +57,33 @@ func UnaryAuth(tokens outbound.TokenIssuer, wl map[string]struct{}, internalSecr
 			return nil, status.Error(codes.Unauthenticated, "invalid authorization header")
 		}
 
-		userID, _, _, err := tokens.ParseAccess(domain.AccessToken(raw))
+		userID, roles, rv, err := tokens.ParseAccess(domain.AccessToken(raw))
+
 		if err != nil {
 			return nil, status.Error(codes.Unauthenticated, "invalid token")
 		}
-
 		ctx = auth.WithUserID(ctx, userID)
+
+		// Проверка rv
+		rvCtx, cancel := context.WithTimeout(ctx, rvCheckTimeout)
+		cachedRV, found, err := rvStore.Get(rvCtx, userID)
+		cancel()
+
+		if err != nil {
+			// Redis упал - роли проверим из бд
+			reporter.Report(ctx, err, map[string]string{
+				"op":      "rv_strore_get",
+				"user_id": string(userID),
+			})
+		} else if found && rv < cachedRV {
+			// Роли в токене не актуальны, вернём ошибку -> клиент обработает и запросит новый токен
+			return nil, status.Error(codes.Unauthenticated, "roles outdated")
+		} else {
+			// Ключ есть и rv актуален, либо ключа нет => роли давно не менялись и актуальны
+
+			ctx = auth.WithRoles(ctx, roles)
+		}
+
 		return handler(ctx, req)
 	}
 }

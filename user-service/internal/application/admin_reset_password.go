@@ -4,11 +4,9 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
-	"errors"
 
 	"github.com/suprt/trading/user-service/internal/core/domain"
 	"github.com/suprt/trading/user-service/internal/core/dto"
-	er "github.com/suprt/trading/user-service/internal/core/errors"
 	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
 )
 
@@ -46,15 +44,8 @@ func (uc *AdminResetPasswordUseCase) AdminResetPassword(ctx context.Context,
 	}
 
 	err = uc.uow.Do(ctx, func(ctx context.Context) error {
-		caller, err := uc.users.GetByID(ctx, in.CallerID)
-		if err != nil {
-			if errors.Is(err, er.ErrUserNotFound) {
-				return er.ErrUnauthenticated
-			}
+		if err := checkAdmin(ctx, uc.users, in.CallerID, in.CallerRoles); err != nil {
 			return err
-		}
-		if !caller.HasRole(domain.RoleAdmin) {
-			return er.ErrForbidden
 		}
 
 		if _, err := uc.users.GetByID(ctx, in.UserID); err != nil {

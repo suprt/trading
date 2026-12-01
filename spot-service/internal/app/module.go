@@ -193,7 +193,7 @@ func Module(cfg spotconfig.Config) fx.Option {
 					sharedinters.XRequestID(),
 					sharedinters.UnaryValidation(validator),
 					sharedinters.Logger(logger),
-					spotinters.UnaryAuth(tokens, cfg.Auth.Whitelist),
+					spotinters.UnaryAuth(tokens, redisClient, errReporter, cfg.Auth.Whitelist, cfg.Timeouts.RedisRVCheck),
 					sharedinters.UnaryRateLimiter(redisClient, rlCfg, errReporter),
 				}
 			},

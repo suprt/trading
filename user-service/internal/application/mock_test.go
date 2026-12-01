@@ -227,16 +227,55 @@ func mustTime(d time.Duration) time.Time {
 	return time.Now().Add(d)
 }
 
-type mockIdempotencyStore struct{}
-
-func (m *mockIdempotencyStore) Get(ctx context.Context, key string) (*domain.IdempotencyRecord, error) {
-	return nil, nil // всегда "не найдено"
+type mockIdempotencyStore struct {
+	data map[string]*domain.IdempotencyRecord
 }
 
-func (m *mockIdempotencyStore) Set(ctx context.Context, key string, rec *domain.IdempotencyRecord, ttl time.Duration) error {
+func newMockIdempotencyStore() *mockIdempotencyStore {
+	return &mockIdempotencyStore{
+		data: make(map[string]*domain.IdempotencyRecord),
+	}
+}
+
+func (m *mockIdempotencyStore) Get(_ context.Context, scope, key string) (*domain.IdempotencyRecord, error) {
+	if m.data == nil {
+		return nil, nil
+	}
+	return m.data[scope+":"+key], nil
+}
+
+func (m *mockIdempotencyStore) Set(_ context.Context, scope, key string, rec *domain.IdempotencyRecord, _ time.Duration) error {
+	if m.data == nil {
+		m.data = make(map[string]*domain.IdempotencyRecord)
+	}
+	m.data[scope+":"+key] = rec
 	return nil
 }
 
 type mockErrorReporter struct{}
 
 func (m *mockErrorReporter) Report(ctx context.Context, err error, attrs map[string]string) {}
+
+type mockRolesVersionStore struct {
+	data map[domain.UserID]int64
+}
+
+func newMockRolesVersionStore() *mockRolesVersionStore {
+	return &mockRolesVersionStore{data: make(map[domain.UserID]int64)}
+}
+
+func (m *mockRolesVersionStore) Get(_ context.Context, userID domain.UserID) (int64, bool, error) {
+	if m.data == nil {
+		return 0, false, nil
+	}
+	rv, ok := m.data[userID]
+	return rv, ok, nil
+}
+
+func (m *mockRolesVersionStore) Set(_ context.Context, userID domain.UserID, rv int64) error {
+	if m.data == nil {
+		m.data = make(map[domain.UserID]int64)
+	}
+	m.data[userID] = rv
+	return nil
+}

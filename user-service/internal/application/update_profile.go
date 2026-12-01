@@ -4,9 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/suprt/trading/user-service/internal/core/domain"
 	"github.com/suprt/trading/user-service/internal/core/dto"
-	er "github.com/suprt/trading/user-service/internal/core/errors"
 	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
 )
 
@@ -28,12 +26,8 @@ func NewUpdateProfileUseCase(
 func (uc *UpdateProfileUseCase) UpdateProfile(ctx context.Context, in dto.UpdateProfileInput) error {
 
 	if in.UserID != nil && *in.UserID != in.CallerID {
-		caller, err := uc.users.GetByID(ctx, in.CallerID)
-		if err != nil {
+		if err := checkAdmin(ctx, uc.users, in.CallerID, in.CallerRoles); err != nil {
 			return err
-		}
-		if !caller.HasRole(domain.RoleAdmin) {
-			return er.ErrForbidden
 		}
 	}
 
