@@ -12,7 +12,6 @@ import (
 
 type CreateOrderUseCase struct {
 	orders    outbound.OrderRepository
-	users     outbound.UserClient
 	spots     outbound.SpotClient
 	ids       outbound.IDGenerator
 	idemStore outbound.IdempotencyStore
@@ -25,7 +24,6 @@ type CreateOrderCfg struct {
 
 func NewCreateOrderUseCase(
 	orders outbound.OrderRepository,
-	users outbound.UserClient,
 	spots outbound.SpotClient,
 	ids outbound.IDGenerator,
 	idemStore outbound.IdempotencyStore,
@@ -34,7 +32,6 @@ func NewCreateOrderUseCase(
 ) *CreateOrderUseCase {
 	return &CreateOrderUseCase{
 		orders:    orders,
-		users:     users,
 		spots:     spots,
 		ids:       ids,
 		idemStore: idemStore,

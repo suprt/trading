@@ -19,32 +19,8 @@ func NewMarketRepo(next outbound.MarketRepository, cache outbound.MarketCache, r
 }
 
 func (r *MarketRepo) List(ctx context.Context, limit int, afterCreatedAt time.Time, afterID domain.MarketID) ([]*domain.Market, error) {
-	locked, err := r.cache.IsLocked(ctx)
-	if err != nil {
-		r.reporter.Report(ctx, err, map[string]string{"op": "cache_is_locked"})
-		locked = true
-	}
-	if locked {
-		return r.next.List(ctx, limit, afterCreatedAt, afterID)
-	}
-
-	cached, err := r.cache.GetList(ctx)
-	if err != nil {
-		r.reporter.Report(ctx, err, map[string]string{"op": "cache_get_list"})
-	} else if cached != nil {
-		return cached, nil
-	}
-
-	markets, err := r.next.List(ctx, limit, afterCreatedAt, afterID)
-	if err != nil {
-		return nil, err
-	}
-	err = r.cache.SetList(ctx, markets)
-	if err != nil {
-		r.reporter.Report(ctx, err, map[string]string{"op": "cache_set_list"})
-	}
-
-	return markets, nil
+	// Не кэшируем - пагинация и фильтры делают кэш бесполезным + инвалидация всего списка при любом изменении
+	return r.next.List(ctx, limit, afterCreatedAt, afterID)
 }
 
 func (r *MarketRepo) GetByID(ctx context.Context, id domain.MarketID) (*domain.Market, error) {
@@ -130,7 +106,5 @@ func (r *MarketRepo) invalidate(ctx context.Context, id domain.MarketID) {
 			"market_id": string(id),
 		})
 	}
-	if err := r.cache.InvalidateList(ctx); err != nil {
-		r.reporter.Report(ctx, err, map[string]string{"op": "cache_invalidate_list"})
-	}
+
 }
