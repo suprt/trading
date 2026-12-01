@@ -72,7 +72,7 @@ func UnaryAuth(
 		if err != nil {
 			// Redis упал - роли проверим из бд
 			reporter.Report(ctx, err, map[string]string{
-				"op":      "rv_strore_get",
+				"op":      "rv_store_get",
 				"user_id": string(userID),
 			})
 		} else if found && rv < cachedRV {

@@ -62,7 +62,7 @@ func NewRegisterUseCase(
 		uow:         uow,
 		idemStore:   idemStore,
 		reporter:    reporter,
-		idemTTL:     cfg.IdempotencyTTL,
+		idemTTL:     idemTTL,
 		accessTTL:   cfg.AccessTTL,
 		refreshTTL:  cfg.RefreshTTL,
 	}
