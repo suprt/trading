@@ -2,13 +2,9 @@ package interceptors
 
 import (
 	"context"
-	"errors"
-	"strconv"
 	"strings"
 	"time"
 
-	"github.com/redis/go-redis/v9"
-	shareredis "github.com/suprt/trading/shared/redis"
 	"github.com/suprt/trading/spot-service/internal/core/auth"
 	"github.com/suprt/trading/spot-service/internal/core/domain"
 	"github.com/suprt/trading/spot-service/internal/core/ports/outbound"
@@ -20,7 +16,7 @@ import (
 
 func UnaryAuth(
 	tokens outbound.TokenIssuer,
-	redisClient *redis.Client,
+	rvStore outbound.RVStore,
 	reporter outbound.ErrorReporter,
 	wl map[string]struct{},
 	rvCheckTimeout time.Duration,
@@ -56,7 +52,7 @@ func UnaryAuth(
 		if err != nil {
 			return nil, status.Error(codes.Unauthenticated, "invalid token")
 		}
-		if err := checkRolesVersionFailOpen(ctx, userID, rv, redisClient, reporter, rvCheckTimeout); err != nil {
+		if err := checkRolesVersionFailOpen(ctx, userID, rv, rvStore, reporter, rvCheckTimeout); err != nil {
 			return nil, err
 		}
 		ctx = auth.WithUserID(ctx, userID)
@@ -69,35 +65,23 @@ func checkRolesVersionFailOpen(
 	ctx context.Context,
 	userID domain.UserID,
 	tokenRV int64,
-	redisClient *redis.Client, //TODO: передать redis через интерфейс
+	rvStore outbound.RVStore, //TODO: передать redis через интерфейс
 	reporter outbound.ErrorReporter,
 	rvCheckTimeout time.Duration,
 ) error {
 	rvCtx, cancel := context.WithTimeout(ctx, rvCheckTimeout)
-	val, err := redisClient.Get(rvCtx, shareredis.RoleVersionKey(string(userID))).Result()
+	cachedRV, found, err := rvStore.Get(rvCtx, userID)
 	cancel()
 
-	if errors.Is(err, redis.Nil) {
-		return nil
-	}
 	if err != nil {
 		reporter.Report(ctx, err, map[string]string{
-			"op":      "rv_redis_get",
+			"op":      "rv_store_get",
 			"user_id": string(userID),
 		})
 		return nil // fail-open
 	}
 
-	redisRV, err := strconv.ParseInt(val, 10, 64)
-	if err != nil {
-		reporter.Report(ctx, err, map[string]string{
-			"op":      "rv_parse",
-			"user_id": string(userID),
-		})
-		return nil // fail-open
-	}
-
-	if tokenRV < redisRV {
+	if found && tokenRV < cachedRV {
 		return status.Error(codes.Unauthenticated, "roles outdated")
 	}
 	return nil

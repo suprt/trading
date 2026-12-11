@@ -151,12 +151,17 @@ func Module(cfg spotconfig.Config) fx.Option {
 		// -- Validator
 		fx.Provide(protovalidate.New),
 
+		// --- RVStore ---
+		fx.Provide(
+			fx.Annotate(rediscache.NewRVStore, fx.As(new(outbound.RVStore))),
+		),
 		// --- Interceptors ---
 		fx.Provide(
 			func(
 				logger *zap.Logger,
 				tokens outbound.TokenIssuer,
 				redisClient *redis.Client,
+				rvStore outbound.RVStore,
 				userClient outbound.UserClient,
 				rlCfg sharedinters.RateLimiterConfig,
 				errReporter outbound.ErrorReporter,
@@ -167,7 +172,7 @@ func Module(cfg spotconfig.Config) fx.Option {
 					sharedinters.XRequestID(),
 					sharedinters.UnaryValidation(validator),
 					sharedinters.Logger(logger),
-					spotinters.UnaryAuth(tokens, redisClient, errReporter, cfg.Auth.Whitelist, cfg.Timeouts.RedisRVCheck),
+					spotinters.UnaryAuth(tokens, rvStore, errReporter, cfg.Auth.Whitelist, cfg.Timeouts.RedisRVCheck),
 					sharedinters.UnaryRateLimiter(redisClient, rlCfg, errReporter),
 				}
 			},

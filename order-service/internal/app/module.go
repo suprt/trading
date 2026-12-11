@@ -14,7 +14,6 @@ import (
 	"github.com/suprt/trading/order-service/internal/adapters/outbound/postgres"
 	"github.com/suprt/trading/order-service/internal/adapters/outbound/rediscache"
 	"github.com/suprt/trading/order-service/internal/adapters/outbound/spotclient"
-	"github.com/suprt/trading/order-service/internal/adapters/outbound/userclient"
 	"github.com/suprt/trading/order-service/internal/application"
 	"github.com/suprt/trading/order-service/internal/core/ports/inbound"
 	"github.com/suprt/trading/order-service/internal/core/ports/outbound"
@@ -22,7 +21,6 @@ import (
 	"github.com/suprt/trading/order-service/internal/infrastructure/migrations"
 	orderv1 "github.com/suprt/trading/proto/order/v1"
 	spotv1 "github.com/suprt/trading/proto/spot/v1"
-	userv1 "github.com/suprt/trading/proto/user/v1"
 	sharedconfig "github.com/suprt/trading/shared/config"
 	"github.com/suprt/trading/shared/db"
 	"github.com/suprt/trading/shared/grpcServer"
@@ -138,7 +136,10 @@ func Module(cfg orderconfig.Config) fx.Option {
 		}),
 		// -- Validator
 		fx.Provide(protovalidate.New),
-
+		// --- RVStore ---
+		fx.Provide(
+			fx.Annotate(rediscache.NewRVStore, fx.As(new(outbound.RVStore))),
+		),
 		// --- Interceptors ---
 		fx.Provide(
 
@@ -146,7 +147,7 @@ func Module(cfg orderconfig.Config) fx.Option {
 				logger *zap.Logger,
 				tokens outbound.TokenIssuer,
 				redisClient *redis.Client,
-				userClient outbound.UserClient,
+				rvStore outbound.RVStore,
 				rlCfg sharedinters.CategoryRateLimiterConfig,
 				errReporter outbound.ErrorReporter,
 				validator protovalidate.Validator,
@@ -157,7 +158,7 @@ func Module(cfg orderconfig.Config) fx.Option {
 					sharedinters.XRequestID(),
 					sharedinters.UnaryValidation(validator),
 					sharedinters.Logger(logger),
-					orderinters.UnaryAuth(tokens, redisClient, errReporter, cfg.Timeouts.RedisRVCheck),
+					orderinters.UnaryAuth(tokens, rvStore, errReporter, cfg.Timeouts.RedisRVCheck),
 					sharedinters.UnaryCategoryRateLimiter(redisClient, rlCfg, authInfo, errReporter),
 				}
 			},
@@ -165,21 +166,6 @@ func Module(cfg orderconfig.Config) fx.Option {
 
 		// --- Outbound clients ---
 		fx.Provide(
-			func(cfg orderconfig.Config) (userv1.UserServiceClient, error) {
-				conn, err := grpc.NewClient(
-					cfg.UserService.Addr,
-					grpc.WithTransportCredentials(insecure.NewCredentials()),
-					grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
-					grpc.WithDefaultCallOptions(
-						grpc.MaxCallRecvMsgSize(cfg.GRPC.MaxRecvMsgSize),
-						grpc.MaxCallSendMsgSize(cfg.GRPC.MaxSendMsgSize),
-					),
-				)
-				if err != nil {
-					return nil, err
-				}
-				return userv1.NewUserServiceClient(conn), nil
-			},
 			func(cfg orderconfig.Config) (spotv1.SpotInstrumentServiceClient, error) {
 				conn, err := grpc.NewClient(
 					cfg.SpotService.Addr,
@@ -195,11 +181,7 @@ func Module(cfg orderconfig.Config) fx.Option {
 				}
 				return spotv1.NewSpotInstrumentServiceClient(conn), nil
 			},
-			fx.Annotate(
-				func(c userv1.UserServiceClient, cfg orderconfig.Config) outbound.UserClient {
-					return userclient.NewUserClient(c, cfg.Internal.Secret)
-				},
-			),
+
 			fx.Annotate(
 				func(c spotv1.SpotInstrumentServiceClient) outbound.SpotClient {
 					return spotclient.NewSpotClient(c)
