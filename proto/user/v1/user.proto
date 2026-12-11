@@ -8,7 +8,6 @@ import "common/v1/common.proto";
 
 option go_package = "github.com/suprt/trading/proto/user/v1;user_v1";
 
-//TODO: shared/proto для общих сущностей
 
 
 service UserService {

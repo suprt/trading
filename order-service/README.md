@@ -41,7 +41,7 @@ ACCESS=<access_token>
 grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
   "market_id": "<MARKET_ID>",
   "side": "ORDER_SIDE_BUY",
-  "type": "ORDER_TYPE_LIMIT",
+  "types": "ORDER_TYPE_LIMIT",
   "price": "60000",
   "quantity": "2"
 }' localhost:50053 order.v1.OrderService/CreateOrder
@@ -50,7 +50,7 @@ grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
 grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
   "market_id": "<MARKET_ID>",
   "side": "ORDER_SIDE_SELL",
-  "type": "ORDER_TYPE_MARKET",
+  "types": "ORDER_TYPE_MARKET",
   "quantity": "1"
 }' localhost:50053 order.v1.OrderService/CreateOrder
 ```

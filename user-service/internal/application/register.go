@@ -5,7 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/suprt/trading/user-service/internal/core/domain"
@@ -203,10 +203,16 @@ func (r *RegisterUseCase) doRegister(ctx context.Context, in dto.RegisterInput) 
 
 func hashRegisterInput(in dto.RegisterInput) string {
 	h := sha256.New()
-	_, _ = fmt.Fprintf(h, "%d:%s|%d:%s|%d:%s",
-		len(in.Email), in.Email,
-		len(in.Username), in.Username,
-		len(in.Password), in.Password,
-	)
+	writeField := func(s string) {
+		lenStr := strconv.Itoa(len(s))
+		_, _ = h.Write([]byte(lenStr))
+		_, _ = h.Write([]byte(":"))
+		_, _ = h.Write([]byte(s))
+		_, _ = h.Write([]byte("|"))
+	}
+	writeField(in.Email)
+	writeField(in.Username)
+	writeField(in.Password)
+	//TODO: Write - прямая запись
 	return hex.EncodeToString(h.Sum(nil))
 }

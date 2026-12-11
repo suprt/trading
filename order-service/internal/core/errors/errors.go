@@ -6,7 +6,7 @@ var (
 	ErrOrderNotFound       = errors.New("order not found")
 	ErrOrderNotCancellable = errors.New("order is not cancellable")
 	ErrInvalidPrice        = errors.New("invalid price")
-	ErrInvalidOrderType    = errors.New("invalid order type")
+	ErrInvalidOrderType    = errors.New("invalid order types")
 	ErrInvalidOrderSide    = errors.New("invalid order side")
 	ErrMarketNotFound      = errors.New("market not found")
 	ErrForbidden           = errors.New("forbidden")

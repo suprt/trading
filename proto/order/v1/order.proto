@@ -46,9 +46,9 @@ message Order {
 }
 
 service OrderService {
-  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse); //TODO: добавить ключ идемпотентности
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
   rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
-  rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);//TODO: добавить ключ идемпотентности
+  rpc CancelOrder(CancelOrderRequest) returns (CancelOrderResponse);
   rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
 }
 
@@ -63,7 +63,7 @@ message CreateOrderRequest{
     (buf.validate.field).enum.not_in = 0
   ];
   google.type.Money price = 4;
-   // При type = Market передавать цену не требуется //TODO: money
+   // При type = Market передавать цену не требуется
   google.type.Decimal quantity = 5[
     (buf.validate.field).cel = {
       id: "quantity.positive"
@@ -75,9 +75,9 @@ message CreateOrderRequest{
   option (buf.validate.message).cel = {
     id: "price.limit_only"
     message: "Price must be greater than zero for LIMIT orders"
-    expression: "this.type != 1 || (has(this.price) && (this.price.units > 0 || (this.price.units == 0 && this.price.nanos > 0)))"
+    expression: "this.types != 1 || (has(this.price) && (this.price.units > 0 || (this.price.units == 0 && this.price.nanos > 0)))"
   };
-  //TODO: decimal
+
 }
 
 message CreateOrderResponse{

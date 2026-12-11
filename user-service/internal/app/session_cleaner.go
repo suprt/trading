@@ -4,20 +4,17 @@ import (
 	"context"
 	"time"
 
+	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
 	userconfig "github.com/suprt/trading/user-service/internal/infrastructure/config"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 )
 
-type Cleaner interface {
-	CleanupExpired(ctx context.Context) (int64, error)
-}
-
 type sessionCleanerParams struct {
 	fx.In
 	LC      fx.Lifecycle
 	Cfg     userconfig.Config
-	Cleanup Cleaner
+	Cleanup outbound.Cleaner
 	Logger  *zap.Logger
 }
 

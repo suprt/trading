@@ -36,7 +36,7 @@ func NewClient(cfg Config, reporter ErrorReporter) (*redis.Client, error) {
 	if err := client.Ping(ctx).Err(); err != nil {
 		_ = client.Close()
 		reporter.Report(ctx, fmt.Errorf("%w: %v", ErrClientUnavailable, err), map[string]string{
-			"op": "redis_newClient_ping", //TODO: явно прописать ошибку
+			"op": "redis_newClient_ping",
 		})
 	}
 

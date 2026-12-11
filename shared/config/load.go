@@ -21,7 +21,7 @@ func Load[T any](yamlPath string) (*T, error) {
 	}
 
 	if err := env.Parse(&cfg); err != nil {
-		return &cfg, err
+		return nil, err
 	}
 
 	return &cfg, nil

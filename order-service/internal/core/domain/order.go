@@ -3,8 +3,7 @@ package domain
 import (
 	"time"
 
-	"google.golang.org/genproto/googleapis/type/decimal"
-	"google.golang.org/genproto/googleapis/type/money"
+	sharedtypes "github.com/suprt/trading/shared/types"
 )
 
 type OrderID string
@@ -40,8 +39,8 @@ type Order struct {
 	MarketID  MarketID
 	Side      OrderSide
 	Type      OrderType
-	Price     *money.Money
-	Quantity  *decimal.Decimal
+	Price     sharedtypes.Money //TODO: money and decimal сделать в shared свои типы
+	Quantity  sharedtypes.Decimal
 	Status    OrderStatus
 	CreatedAt time.Time
 	UpdatedAt time.Time

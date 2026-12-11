@@ -7,7 +7,7 @@ import "google/protobuf/timestamp.proto";
 import "common/v1/common.proto";
 
 option go_package = "github.com/suprt/trading/proto/spot/v1;spot_v1";
-//TODO: max receive msg size
+
 
 
 message Market {
@@ -21,13 +21,13 @@ message Market {
 }
 
 service SpotInstrumentService {
-  rpc ViewMarkets(ViewMarketsRequest) returns (ViewMarketsResponse);//TODO: пагинация
+  rpc ViewMarkets(ViewMarketsRequest) returns (ViewMarketsResponse);
   rpc GetMarket(GetMarketRequest) returns (GetMarketResponse);
-  rpc CreateMarket(CreateMarketRequest) returns (CreateMarketResponse); //TODO: ключ идемпотентности
+  rpc CreateMarket(CreateMarketRequest) returns (CreateMarketResponse);
   rpc UpdateMarketDetails(UpdateMarketDetailsRequest) returns (UpdateMarketDetailsResponse);
   rpc UpdateMarketRoles(UpdateMarketRolesRequest) returns (UpdateMarketRolesResponse);
   rpc DeleteMarket(DeleteMarketRequest) returns (DeleteMarketResponse);
-  rpc ListAllMarkets(ListAllMarketsRequest) returns (ListAllMarketsResponse); //TODO: пагинация
+  rpc ListAllMarkets(ListAllMarketsRequest) returns (ListAllMarketsResponse);
 }
 
 message ViewMarketsRequest {
@@ -51,7 +51,7 @@ message CreateMarketRequest {
     (buf.validate.field).string.min_len = 1,
     (buf.validate.field).string.pattern = "^[A-Z0-9]{2,10}/[A-Z0-9]{2,10}$"
   ];
-  //TODO: валидация на соответствие названия рынка шаблону "BTC/USDT"
+
   repeated common.v1.Role required_roles = 2 [
     (buf.validate.field).repeated.items.enum.defined_only = true,
     (buf.validate.field).repeated.items.enum.not_in = 0

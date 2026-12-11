@@ -69,7 +69,7 @@ func checkRolesVersionFailOpen(
 	ctx context.Context,
 	userID domain.UserID,
 	tokenRV int64,
-	redisClient *redis.Client,
+	redisClient *redis.Client, //TODO: передать redis через интерфейс
 	reporter outbound.ErrorReporter,
 	rvCheckTimeout time.Duration,
 ) error {

@@ -71,7 +71,6 @@ func Module(cfg orderconfig.Config) fx.Option {
 				}
 			},
 			db.NewPostgres,
-			fx.Annotate(db.NewUoW, fx.As(new(outbound.UnitOfWork))),
 		),
 
 		// --- Redis (только для rate limiter) ---

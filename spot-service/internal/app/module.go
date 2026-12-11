@@ -15,15 +15,12 @@ import (
 	"github.com/suprt/trading/shared/zaperror"
 	"github.com/suprt/trading/spot-service/internal/adapters/outbound/cached"
 	"github.com/suprt/trading/spot-service/internal/adapters/outbound/rediscache"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/reflection"
 
 	spotv1 "github.com/suprt/trading/proto/spot/v1"
-	userv1 "github.com/suprt/trading/proto/user/v1"
 	"github.com/suprt/trading/shared/db"
 	"github.com/suprt/trading/shared/idgen"
 	sharedinters "github.com/suprt/trading/shared/interceptors"
@@ -32,7 +29,6 @@ import (
 	spotinters "github.com/suprt/trading/spot-service/internal/adapters/inbound/interceptors"
 	spotjwt "github.com/suprt/trading/spot-service/internal/adapters/outbound/jwt"
 	"github.com/suprt/trading/spot-service/internal/adapters/outbound/postgres"
-	"github.com/suprt/trading/spot-service/internal/adapters/outbound/userclient"
 	"github.com/suprt/trading/spot-service/internal/application"
 	"github.com/suprt/trading/spot-service/internal/core/ports/inbound"
 	"github.com/suprt/trading/spot-service/internal/core/ports/outbound"
@@ -123,28 +119,6 @@ func Module(cfg spotconfig.Config) fx.Option {
 		}),
 
 		// --- Client user-service ---
-		fx.Provide(
-			func(cfg spotconfig.Config) (userv1.UserServiceClient, error) {
-				conn, err := grpc.NewClient(
-					cfg.UserService.Addr,
-					grpc.WithTransportCredentials(insecure.NewCredentials()),
-					grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
-					grpc.WithDefaultCallOptions(
-						grpc.MaxCallRecvMsgSize(cfg.GRPC.MaxRecvMsgSize),
-						grpc.MaxCallSendMsgSize(cfg.GRPC.MaxSendMsgSize),
-					),
-				)
-				if err != nil {
-					return nil, err
-				}
-				return userv1.NewUserServiceClient(conn), nil
-			},
-			fx.Annotate(
-				func(c userv1.UserServiceClient, cfg spotconfig.Config) outbound.UserClient {
-					return userclient.NewUserClient(c, cfg.Internal.Secret)
-				},
-			),
-		),
 
 		// --- JWT ---
 		fx.Provide(

@@ -41,7 +41,7 @@ func (uc *CreateMarketUseCase) CreateMarket(ctx context.Context, in dto.CreateMa
 		}
 	}
 
-	if !slices.Contains(in.CallerRoles, domain.RoleAdmin) { //TODO: перенести в хэндлер, передавать через dto
+	if !slices.Contains(in.CallerRoles, domain.RoleAdmin) {
 		return nil, er.ErrForbidden
 	}
 

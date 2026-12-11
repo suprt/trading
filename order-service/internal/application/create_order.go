@@ -7,7 +7,7 @@ import (
 	"github.com/suprt/trading/order-service/internal/core/domain"
 	"github.com/suprt/trading/order-service/internal/core/dto"
 	"github.com/suprt/trading/order-service/internal/core/ports/outbound"
-	"google.golang.org/genproto/googleapis/type/money"
+	sharedtypes "github.com/suprt/trading/shared/types"
 )
 
 type CreateOrderUseCase struct {
@@ -62,7 +62,7 @@ func (uc *CreateOrderUseCase) CreateOrder(ctx context.Context, in dto.CreateOrde
 		status = domain.OrderStatusRejected
 	}
 
-	var price *money.Money
+	price := sharedtypes.Money{}
 	if in.Type == domain.OrderTypeLimit {
 		price = in.Price
 	}

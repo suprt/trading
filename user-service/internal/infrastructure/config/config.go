@@ -53,7 +53,7 @@ type Sessions struct {
 }
 
 type Idempotency struct {
-	TTL         time.Duration `env:"Idempotency_TTL" envDefault:"1h"`
+	TTL         time.Duration `env:"IDEMPOTENCY_TTL" envDefault:"1h"`
 	RegisterTTL time.Duration `env:"IDEMPOTENCY_REGISTER_TTL" envDefault:"10m"`
 }
 type Cache struct {

@@ -9,6 +9,7 @@ import (
 	er "github.com/suprt/trading/order-service/internal/core/errors"
 	"github.com/suprt/trading/order-service/internal/core/ports/inbound"
 	orderv1 "github.com/suprt/trading/proto/order/v1"
+	sharedtypes "github.com/suprt/trading/shared/types"
 	"google.golang.org/grpc/metadata"
 )
 
@@ -46,13 +47,13 @@ func (h *Handler) CreateOrder(ctx context.Context, req *orderv1.CreateOrderReque
 		}
 	}
 	out, err := h.orderService.CreateOrder(ctx, dto.CreateOrderInput{
-		CallerID:    callerID,
-		CallerRoles: callerRoles,
-		MarketID:    domain.MarketID(req.GetMarketId()),
-		Side:        side,
-		Type:        orderType,
-		Price:       req.Price,
-		Quantity:    req.GetQuantity(),
+		CallerID:       callerID,
+		CallerRoles:    callerRoles,
+		MarketID:       domain.MarketID(req.GetMarketId()),
+		Side:           side,
+		Type:           orderType,
+		Price:          sharedtypes.MoneyFromProto(req.GetPrice()),
+		Quantity:       sharedtypes.DecimalFromProto(req.GetQuantity()),
 		IdempotencyKey: idemKey,
 	})
 	if err != nil {
@@ -97,9 +98,9 @@ func (h *Handler) CancelOrder(ctx context.Context, req *orderv1.CancelOrderReque
 		}
 	}
 	out, err := h.orderService.CancelOrder(ctx, dto.CancelOrderInput{
-		CallerID:    callerID,
-		CallerRoles: callerRoles,
-		OrderID:     domain.OrderID(req.GetOrderId()),
+		CallerID:       callerID,
+		CallerRoles:    callerRoles,
+		OrderID:        domain.OrderID(req.GetOrderId()),
 		IdempotencyKey: idemKey,
 	})
 	if err != nil {

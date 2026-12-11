@@ -265,7 +265,7 @@ func Module(cfg userconfig.Config) fx.Option {
 		),
 		fx.Provide(
 			fx.Annotate(
-				func(s *application.CleanupSessionsUseCase) Cleaner { return s },
+				func(s *application.CleanupSessionsUseCase) outbound.Cleaner { return s },
 			),
 		),
 		fx.Provide(grpchand.New),

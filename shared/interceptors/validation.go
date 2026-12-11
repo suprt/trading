@@ -15,7 +15,7 @@ func UnaryValidation(validator protovalidate.Validator) grpc.UnaryServerIntercep
 		msg, ok := req.(proto.Message)
 
 		if !ok {
-			return nil, status.Errorf(codes.InvalidArgument, "invalid request type")
+			return nil, status.Errorf(codes.InvalidArgument, "invalid request types")
 		}
 		if err := validator.Validate(msg); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "%s", err.Error())

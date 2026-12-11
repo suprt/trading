@@ -76,3 +76,7 @@ type RolesVersionStore interface {
 	Get(ctx context.Context, userID domain.UserID) (rv int64, found bool, err error)
 	Set(ctx context.Context, userID domain.UserID, rv int64) error
 }
+
+type Cleaner interface {
+	CleanupExpired(ctx context.Context) (int64, error)
+}

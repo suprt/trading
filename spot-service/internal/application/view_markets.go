@@ -20,13 +20,13 @@ func NewViewMarketsUseCase(markets outbound.MarketRepository) *ViewMarketsUseCas
 
 func (uc *ViewMarketsUseCase) ViewMarkets(ctx context.Context, in dto.ViewMarketsInput) (*dto.ViewMarketsOutput, error) {
 	limit := int(in.PageSize)
-	if limit<=0{
+	if limit <= 0 {
 		limit = 20
 	}
 
 	var afterCreatedAt time.Time
 	var afterID domain.MarketID
-	if in.PageToken != ""{
+	if in.PageToken != "" {
 		var err error
 		afterCreatedAt, afterID, err = decode(in.PageToken)
 		if err != nil {
@@ -34,14 +34,13 @@ func (uc *ViewMarketsUseCase) ViewMarkets(ctx context.Context, in dto.ViewMarket
 		}
 	}
 
-
 	all, err := uc.markets.List(ctx, limit+1, afterCreatedAt, afterID)
 	if err != nil {
 		return nil, err
 	}
 	var nextPageToken string
-	if len(all)>limit{
-		all =  all[:limit]
+	if len(all) > limit {
+		all = all[:limit]
 		last := all[len(all)-1]
 		nextPageToken = encode(last.CreatedAt, last.ID)
 	}
@@ -55,3 +54,5 @@ func (uc *ViewMarketsUseCase) ViewMarkets(ctx context.Context, in dto.ViewMarket
 
 	return &dto.ViewMarketsOutput{Markets: result, NextPageToken: nextPageToken}, nil
 }
+
+//TODO: проверить пагинацию с фильтрами и т.д.
