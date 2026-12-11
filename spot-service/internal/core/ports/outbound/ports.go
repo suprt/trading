@@ -38,9 +38,9 @@ type MarketCache interface {
 	SetByID(ctx context.Context, m *domain.Market) error
 	InvalidateByID(ctx context.Context, id domain.MarketID) error
 
-	AcquireLock(ctx context.Context) (bool, error)
-	IsLocked(ctx context.Context) (bool, error)
-	ReleaseLock(ctx context.Context) error
+	AcquireLock(ctx context.Context, id domain.MarketID) (bool, error)
+	IsLocked(ctx context.Context, id domain.MarketID) (bool, error)
+	ReleaseLock(ctx context.Context, id domain.MarketID) error
 }
 
 type ErrorReporter interface {

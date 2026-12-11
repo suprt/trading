@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -47,16 +48,16 @@ func (c *MarketCache) InvalidateByID(ctx context.Context, id domain.MarketID) er
 	return c.client.Del(ctx, "market:"+string(id)).Err()
 }
 
-func (c *MarketCache) AcquireLock(ctx context.Context) (bool, error) {
-	ok, err := c.client.SetNX(ctx, "markets:lock", "1", c.lockTTL).Result() //TODO: Lock конкретного маркета
+func (c *MarketCache) AcquireLock(ctx context.Context, id domain.MarketID) (bool, error) {
+	ok, err := c.client.SetNX(ctx, fmt.Sprintf("markets:%s:lock", id), "1", c.lockTTL).Result() //TODO: Lock конкретного маркета
 	return ok, err
 }
 
-func (c *MarketCache) IsLocked(ctx context.Context) (bool, error) {
-	n, err := c.client.Exists(ctx, "markets:lock").Result() //TODO: Lock конкретного маркета
+func (c *MarketCache) IsLocked(ctx context.Context, id domain.MarketID) (bool, error) {
+	n, err := c.client.Exists(ctx, fmt.Sprintf("markets:%s:lock", id)).Result() //TODO: Lock конкретного маркета
 	return n > 0, err
 }
 
-func (c *MarketCache) ReleaseLock(ctx context.Context) error {
-	return c.client.Del(ctx, "markets:lock").Err() //TODO: Lock конкретного маркета
+func (c *MarketCache) ReleaseLock(ctx context.Context, id domain.MarketID) error {
+	return c.client.Del(ctx, fmt.Sprintf("markets:%s:lock", id)).Err() //TODO: Lock конкретного маркета
 }

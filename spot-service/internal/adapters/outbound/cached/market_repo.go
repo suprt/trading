@@ -24,9 +24,9 @@ func (r *MarketRepo) List(ctx context.Context, limit int, afterCreatedAt time.Ti
 }
 
 func (r *MarketRepo) GetByID(ctx context.Context, id domain.MarketID) (*domain.Market, error) {
-	locked, err := r.cache.IsLocked(ctx)
+	locked, err := r.cache.IsLocked(ctx, id)
 	if err != nil {
-		r.reporter.Report(ctx, err, map[string]string{"op": "cache_is_locked"})
+		r.reporter.Report(ctx, err, map[string]string{"op": "cache_is_locked", "market_id": string(id)})
 		locked = true
 	}
 	if locked {
@@ -87,15 +87,15 @@ func (r *MarketRepo) SoftDelete(ctx context.Context, id domain.MarketID, deleted
 }
 
 func (r *MarketRepo) invalidate(ctx context.Context, id domain.MarketID) {
-	isLocked, err := r.cache.AcquireLock(ctx)
+	isLocked, err := r.cache.AcquireLock(ctx, id)
 	if err != nil {
-		r.reporter.Report(ctx, err, map[string]string{"op": "cache_acquire_lock"})
+		r.reporter.Report(ctx, err, map[string]string{"op": "cache_acquire_lock", "market_id": string(id)})
 	}
 
 	defer func() {
 		if isLocked {
-			if err := r.cache.ReleaseLock(ctx); err != nil {
-				r.reporter.Report(ctx, err, map[string]string{"op": "cache_release_lock"})
+			if err := r.cache.ReleaseLock(ctx, id); err != nil {
+				r.reporter.Report(ctx, err, map[string]string{"op": "cache_release_lock", "market_id": string(id)})
 			}
 		}
 	}()
