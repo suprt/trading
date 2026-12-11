@@ -34,25 +34,18 @@ func (uc *ViewMarketsUseCase) ViewMarkets(ctx context.Context, in dto.ViewMarket
 		}
 	}
 
-	all, err := uc.markets.List(ctx, limit+1, afterCreatedAt, afterID)
+	markets, err := uc.markets.List(ctx, in.CallerRoles, limit+1, afterCreatedAt, afterID)
 	if err != nil {
 		return nil, err
 	}
 	var nextPageToken string
-	if len(all) > limit {
-		all = all[:limit]
-		last := all[len(all)-1]
+	if len(markets) > limit {
+		markets = markets[:limit]
+		last := markets[len(markets)-1]
 		nextPageToken = encode(last.CreatedAt, last.ID)
 	}
 
-	var result []*domain.Market
-	for _, market := range all {
-		if market.AvailableFor(in.CallerRoles) {
-			result = append(result, market)
-		}
-	}
-
-	return &dto.ViewMarketsOutput{Markets: result, NextPageToken: nextPageToken}, nil
+	return &dto.ViewMarketsOutput{Markets: markets, NextPageToken: nextPageToken}, nil
 }
 
 //TODO: проверить пагинацию с фильтрами и т.д.

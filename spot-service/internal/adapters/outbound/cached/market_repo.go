@@ -18,11 +18,14 @@ func NewMarketRepo(next outbound.MarketRepository, cache outbound.MarketCache, r
 	return &MarketRepo{next: next, cache: cache, reporter: reporter}
 }
 
-func (r *MarketRepo) List(ctx context.Context, limit int, afterCreatedAt time.Time, afterID domain.MarketID) ([]*domain.Market, error) {
+func (r *MarketRepo) List(ctx context.Context, roles []domain.Role, limit int, afterCreatedAt time.Time, afterID domain.MarketID) ([]*domain.Market, error) {
 	// Не кэшируем - пагинация и фильтры делают кэш бесполезным + инвалидация всего списка при любом изменении
-	return r.next.List(ctx, limit, afterCreatedAt, afterID)
+	return r.next.List(ctx, roles, limit, afterCreatedAt, afterID)
 }
 
+func (r *MarketRepo) ListAll(ctx context.Context, includeDeleted, includeDisabled bool, limit int, afterCreatedAt time.Time, afterID domain.MarketID) ([]*domain.Market, error) {
+	return r.next.ListAll(ctx, includeDeleted, includeDisabled, limit, afterCreatedAt, afterID)
+}
 func (r *MarketRepo) GetByID(ctx context.Context, id domain.MarketID) (*domain.Market, error) {
 	locked, err := r.cache.IsLocked(ctx, id)
 	if err != nil {

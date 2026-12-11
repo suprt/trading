@@ -2,6 +2,7 @@ package application_test
 
 import (
 	"context"
+	"sort"
 	"time"
 
 	"github.com/suprt/trading/spot-service/internal/core/domain"
@@ -24,12 +25,64 @@ func newMockMarketRepo() *mockMarketRepo {
 	return &mockMarketRepo{markets: make(map[domain.MarketID]*domain.Market)}
 }
 
-func (m *mockMarketRepo) List(_ context.Context, _ int, _ time.Time, _ domain.MarketID) ([]*domain.Market, error) {
+func (m *mockMarketRepo) List(ctx context.Context, roles []domain.Role, limit int, afterCreatedAt time.Time, afterID domain.MarketID) ([]*domain.Market, error) {
 	var result []*domain.Market
 	for _, mk := range m.markets {
-		// В реальном репо List возвращает все (декоратор/юзкейс фильтрует)
-		// Но если тестируем use case напрямую (без декоратора) - вернем все
+		// 1. Фильтрация по ролям (как в SQL)
+		if !mk.AvailableFor(roles) {
+			continue
+		}
+
+		// 2. Фильтрация по курсору (DESC)
+		if afterID != "" {
+			if mk.CreatedAt.After(afterCreatedAt) || (mk.CreatedAt.Equal(afterCreatedAt) && mk.ID >= afterID) {
+				continue
+			}
+		}
 		result = append(result, mk)
+	}
+
+	// 3. Сортировка DESC
+	sort.Slice(result, func(i, j int) bool {
+		if result[i].CreatedAt.Equal(result[j].CreatedAt) {
+			return result[i].ID > result[j].ID
+		}
+		return result[i].CreatedAt.After(result[j].CreatedAt)
+	})
+
+	// 4. Отрезаем limit
+	if len(result) > limit {
+		result = result[:limit]
+	}
+	return result, nil
+}
+
+func (m *mockMarketRepo) ListAll(ctx context.Context, includeDeleted, includeDisabled bool, limit int, afterCreatedAt time.Time, afterID domain.MarketID) ([]*domain.Market, error) {
+	var result []*domain.Market
+	for _, mk := range m.markets {
+		if !includeDeleted && mk.DeletedAt != nil {
+			continue
+		}
+		if !includeDisabled && !mk.Enabled {
+			continue
+		}
+		if afterID != "" {
+			if mk.CreatedAt.After(afterCreatedAt) || (mk.CreatedAt.Equal(afterCreatedAt) && mk.ID >= afterID) {
+				continue
+			}
+		}
+		result = append(result, mk)
+	}
+
+	sort.Slice(result, func(i, j int) bool {
+		if result[i].CreatedAt.Equal(result[j].CreatedAt) {
+			return result[i].ID > result[j].ID
+		}
+		return result[i].CreatedAt.After(result[j].CreatedAt)
+	})
+
+	if len(result) > limit {
+		result = result[:limit]
 	}
 	return result, nil
 }

@@ -2,6 +2,7 @@ package application_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -62,4 +63,39 @@ func TestViewMarkets_Deleted(t *testing.T) {
 	out, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{CallerRoles: []domain.Role{domain.RoleUser}})
 	require.NoError(t, err)
 	require.ElementsMatch(t, []string{"ACTIVE"}, marketNames(out.Markets))
+}
+
+func TestViewMarkets_Pagination(t *testing.T) {
+	repo := newMockMarketRepo()
+	baseTime := time.Now()
+
+	// Создаем 3 рынка
+	for i := 0; i < 3; i++ {
+		id := domain.MarketID(fmt.Sprintf("%d", i))
+		repo.markets[id] = &domain.Market{
+			ID:            id,
+			Name:          fmt.Sprintf("TEST%d", i),
+			CreatedAt:     baseTime.Add(time.Duration(i) * time.Minute),
+			Enabled:       true,
+			RequiredRoles: nil, // доступен всем
+		}
+	}
+
+	uc := application.NewViewMarketsUseCase(repo)
+	ctx := auth.WithRoles(context.Background(), []domain.Role{domain.RoleUser})
+
+	// 1. Первая страница (limit=2)
+	out1, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{PageSize: 2})
+	require.NoError(t, err)
+	require.Len(t, out1.Markets, 2)
+	require.Equal(t, "TEST2", out1.Markets[0].Name) // Самый новый
+	require.Equal(t, "TEST1", out1.Markets[1].Name)
+	require.NotEmpty(t, out1.NextPageToken)
+
+	// 2. Вторая страница (limit=2, с токеном)
+	out2, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{PageSize: 2, PageToken: out1.NextPageToken})
+	require.NoError(t, err)
+	require.Len(t, out2.Markets, 1)
+	require.Equal(t, "TEST0", out2.Markets[0].Name)
+	require.Empty(t, out2.NextPageToken)
 }

@@ -3,6 +3,8 @@ package postgres
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -39,25 +41,33 @@ func scanMarket(row pgx.Row) (*domain.Market, error) {
 	return &m, nil
 }
 
-func (r *MarketRepo) List(ctx context.Context, limit int, afterCreatedAt time.Time, afterID domain.MarketID) ([]*domain.Market, error) {
+func (r *MarketRepo) List(ctx context.Context, roles []domain.Role, limit int, afterCreatedAt time.Time, afterID domain.MarketID) ([]*domain.Market, error) {
 	db := shareddb.DBFromContext(ctx, r.pool)
+
+	roleStrings := make([]string, len(roles))
+	for i, r := range roles {
+		roleStrings[i] = string(r)
+	}
 
 	var rows pgx.Rows
 	var err error
+
+	roleFilter := `(required_roles = '{}' OR required_roles && $1::text[])`
 
 	if afterID == "" {
 		rows, err = db.Query(ctx, `
 			SELECT id, name, required_roles, enabled, deleted_at, created_at, updated_at
 			FROM markets
+			WHERE `+roleFilter+`
 			ORDER BY created_at DESC, id DESC
-			LIMIT $1`, limit)
+			LIMIT $2`, roleStrings, limit)
 	} else {
 		rows, err = db.Query(ctx, `
 			SELECT id, name, required_roles, enabled, deleted_at, created_at, updated_at
 			FROM markets
-			WHERE (created_at, id) < ($1, $2)
+			WHERE `+roleFilter+` AND (created_at, id) < ($2, $3)
 			ORDER BY created_at DESC, id DESC
-			LIMIT $3`, afterCreatedAt, afterID, limit)
+			LIMIT $4`, roleStrings, afterCreatedAt, afterID, limit)
 	}
 
 	if err != nil {
@@ -186,4 +196,49 @@ func (r *MarketRepo) SoftDelete(ctx context.Context, id domain.MarketID, deleted
 		return er.ErrMarketNotFound
 	}
 	return nil
+}
+
+func (r *MarketRepo) ListAll(ctx context.Context, includeDeleted, includeDisabled bool, limit int, afterCreatedAt time.Time, afterID domain.MarketID) ([]*domain.Market, error) {
+	db := shareddb.DBFromContext(ctx, r.pool)
+
+	where := []string{}
+	args := []any{}
+	argN := 1
+
+	if !includeDeleted {
+		where = append(where, "deleted_at IS NULL")
+	}
+	if !includeDisabled {
+		where = append(where, "enabled = true")
+	}
+	if afterID != "" {
+		where = append(where, fmt.Sprintf("(created_at, id) < ($%d, $%d)", argN, argN+1))
+		args = append(args, afterCreatedAt, afterID)
+		argN += 2
+	}
+
+	q := `SELECT id, name, required_roles, enabled, deleted_at, created_at, updated_at FROM markets`
+	if len(where) > 0 {
+		q += ` WHERE ` + strings.Join(where, " AND ")
+	}
+	q += fmt.Sprintf(` ORDER BY created_at DESC, id DESC LIMIT $%d`, argN)
+	args = append(args, limit)
+
+	rows, err := db.Query(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var markets []*domain.Market
+	for rows.Next() {
+		m, err := scanMarket(rows)
+		if err != nil {
+			return nil, err
+		}
+		markets = append(markets, m)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return markets, nil
 }

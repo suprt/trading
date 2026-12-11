@@ -12,7 +12,6 @@ import (
 	sharedconfig "github.com/suprt/trading/shared/config"
 	"github.com/suprt/trading/spot-service/internal/app"
 	"github.com/suprt/trading/spot-service/internal/core/domain"
-	"github.com/suprt/trading/spot-service/internal/core/ports/outbound"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	tcredis "github.com/testcontainers/testcontainers-go/modules/redis"
@@ -31,11 +30,6 @@ import (
 
 const bufSize = 1024 * 1024
 
-// Мок клиента к user-service (чтобы не поднимать user-service).
-type fakeUserClient struct {
-	roles []string
-}
-
 const jwtSecret = "test-secret"
 
 // authCtx генерирует валидный JWT с sub и roles и кладёт в metadata.
@@ -51,14 +45,6 @@ func authCtx(t *testing.T, userID string, roles []string) context.Context {
 	require.NoError(t, err)
 	return metadata.AppendToOutgoingContext(context.Background(),
 		"authorization", "Bearer "+signed)
-}
-
-func (f *fakeUserClient) GetUserRoles(_ context.Context, _ domain.UserID) ([]domain.Role, int64, error) {
-	roles := make([]domain.Role, len(f.roles))
-	for i, r := range f.roles {
-		roles[i] = domain.Role(r)
-	}
-	return roles, 1, nil
 }
 
 type fakeTokenIssuer struct{}
@@ -128,6 +114,11 @@ func setupTestServer(t *testing.T, callerRoles []string) (spotv1.SpotInstrumentS
 		UserService: spotconfig.UserService{
 			Addr: "user-service:50051", // не используется (замокан)
 		},
+		Timeouts: spotconfig.Timeouts{
+			PostgresConnect: time.Second * 15,
+			RedisRVCheck:    time.Second * 5,
+			TracingInit:     time.Second * 5,
+		},
 		Cache: spotconfig.Cache{
 			MarketsTTL: time.Hour,
 		},
@@ -161,11 +152,6 @@ func setupTestServer(t *testing.T, callerRoles []string) (spotv1.SpotInstrumentS
 				logger, err := sharedlogger.New(sharedlogger.Config{Level: "debug", Format: "console"})
 				require.NoError(t, err)
 				return logger
-			},
-		),
-		fx.Decorate(
-			func(_ outbound.UserClient) outbound.UserClient {
-				return &fakeUserClient{roles: callerRoles}
 			},
 		),
 		fx.Provide(

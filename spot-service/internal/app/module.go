@@ -162,7 +162,6 @@ func Module(cfg spotconfig.Config) fx.Option {
 				tokens outbound.TokenIssuer,
 				redisClient *redis.Client,
 				rvStore outbound.RVStore,
-				userClient outbound.UserClient,
 				rlCfg sharedinters.RateLimiterConfig,
 				errReporter outbound.ErrorReporter,
 				validator protovalidate.Validator,

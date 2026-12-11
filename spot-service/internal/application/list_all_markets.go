@@ -40,27 +40,18 @@ func (uc *ListAllMarketsUseCase) ListAllMarkets(ctx context.Context, in dto.List
 		}
 	}
 
-	all, err := uc.markets.List(ctx, limit+1, afterCreatedAt, afterID)
+	markets, err := uc.markets.ListAll(ctx, in.IncludeDeleted, in.IncludeDisabled, limit+1, afterCreatedAt, afterID)
 	if err != nil {
 		return nil, err
 	}
 
 	var nextPageToken string
-	if len(all) > limit {
-		all = all[:limit]
-		last := all[len(all)-1]
+	if len(markets) > limit {
+		markets = markets[:limit]
+		last := markets[len(markets)-1]
 		nextPageToken = encode(last.CreatedAt, last.ID)
 	}
-	var result []*domain.Market
-	for _, m := range all {
-		if !in.IncludeDeleted && m.DeletedAt != nil {
-			continue
-		}
-		if !in.IncludeDisabled && !m.Enabled {
-			continue
-		}
-		result = append(result, m)
-	}
 
-	return &dto.ListAllMarketsOutput{Markets: result, NextPageToken: nextPageToken}, nil
+
+	return &dto.ListAllMarketsOutput{Markets: markets, NextPageToken: nextPageToken}, nil
 }

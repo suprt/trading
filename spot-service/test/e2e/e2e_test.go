@@ -186,3 +186,25 @@ func TestE2E_CreateMarket_Idempotency(t *testing.T) {
 	}
 	require.Equal(t, 1, count, "Expected exactly 1 market with name SLL/USDT, but found %d", count)
 }
+
+func TestE2E_ViewMarkets_Pagination(t *testing.T) {
+	client, cleanup := setupTestServer(t, []string{"TRADER"})
+	defer cleanup()
+
+	ctx := authCtx(t, "trader-1", []string{"TRADER"})
+
+	// В setup сидируется 2 рынка (BTC/USDT, SOL/USDT)
+	// Делаем page_size=1
+	page1, err := client.ViewMarkets(ctx, &spotv1.ViewMarketsRequest{PageSize: 1})
+	require.NoError(t, err)
+	require.Len(t, page1.Markets, 1)
+	require.NotEmpty(t, page1.NextPageToken)
+
+	page2, err := client.ViewMarkets(ctx, &spotv1.ViewMarketsRequest{
+		PageSize:  1,
+		PageToken: page1.NextPageToken,
+	})
+	require.NoError(t, err)
+	require.Len(t, page2.Markets, 1)
+	require.Empty(t, page2.NextPageToken)
+}

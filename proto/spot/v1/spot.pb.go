@@ -309,10 +309,10 @@ func (x *GetMarketResponse) GetMarket() *Market {
 }
 
 type CreateMarketRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	RequiredRoles []v1.Role `protobuf:"varint,2,rep,packed,name=required_roles,json=requiredRoles,proto3,enum=common.v1.Role" json:"required_roles,omitempty"`
-	Enabled       bool      `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	RequiredRoles []v1.Role              `protobuf:"varint,2,rep,packed,name=required_roles,json=requiredRoles,proto3,enum=common.v1.Role" json:"required_roles,omitempty"`
+	Enabled       bool                   `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
