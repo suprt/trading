@@ -54,6 +54,7 @@ func (uc *CreateMarketUseCase) CreateMarket(ctx context.Context, in dto.CreateMa
 		ID:            domain.MarketID(id),
 		Name:          in.Name,
 		RequiredRoles: in.RequiredRoles,
+		Enabled:       in.Enabled,
 		CreatedAt:     now,
 		UpdatedAt:     now,
 	}
