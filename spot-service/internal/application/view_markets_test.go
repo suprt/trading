@@ -85,7 +85,7 @@ func TestViewMarkets_Pagination(t *testing.T) {
 	ctx := auth.WithRoles(context.Background(), []domain.Role{domain.RoleUser})
 
 	// 1. Первая страница (limit=2)
-	out1, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{PageSize: 2})
+	out1, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{CallerRoles: []domain.Role{domain.RoleUser}, PageSize: 2})
 	require.NoError(t, err)
 	require.Len(t, out1.Markets, 2)
 	require.Equal(t, "TEST2", out1.Markets[0].Name) // Самый новый
@@ -93,7 +93,7 @@ func TestViewMarkets_Pagination(t *testing.T) {
 	require.NotEmpty(t, out1.NextPageToken)
 
 	// 2. Вторая страница (limit=2, с токеном)
-	out2, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{PageSize: 2, PageToken: out1.NextPageToken})
+	out2, err := uc.ViewMarkets(ctx, dto.ViewMarketsInput{CallerRoles: []domain.Role{domain.RoleUser}, PageSize: 2, PageToken: out1.NextPageToken})
 	require.NoError(t, err)
 	require.Len(t, out2.Markets, 1)
 	require.Equal(t, "TEST0", out2.Markets[0].Name)

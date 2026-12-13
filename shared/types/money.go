@@ -20,11 +20,11 @@ func NewMoney(units int64, nanos int32, currencyCode string) Money {
 	}
 }
 
-func (m *Money) Units() int64         { return m.units }
-func (m *Money) Nanos() int32         { return m.nanos }
-func (m *Money) CurrencyCode() string { return m.currencyCode }
+func (m Money) Units() int64         { return m.units }
+func (m Money) Nanos() int32         { return m.nanos }
+func (m Money) CurrencyCode() string { return m.currencyCode }
 
-func (m *Money) ToProto() *money.Money {
+func (m Money) ToProto() *money.Money {
 	return &money.Money{
 		Units:        m.units,
 		Nanos:        m.nanos,
@@ -43,7 +43,7 @@ func MoneyFromProto(p *money.Money) Money {
 	}
 }
 
-func (m *Money) MarshalJSON() ([]byte, error) {
+func (m Money) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
 		Units        int64  `json:"units"`
 		Nanos        int32  `json:"nanos"`
@@ -51,7 +51,7 @@ func (m *Money) MarshalJSON() ([]byte, error) {
 	}{m.units, m.nanos, m.currencyCode})
 }
 
-func (m *Money) UnmarshalJSON(data []byte) error {
+func (m Money) UnmarshalJSON(data []byte) error {
 	var v struct {
 		Units        int64  `json:"units"`
 		Nanos        int32  `json:"nanos"`

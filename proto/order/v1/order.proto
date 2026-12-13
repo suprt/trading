@@ -75,7 +75,7 @@ message CreateOrderRequest{
   option (buf.validate.message).cel = {
     id: "price.limit_only"
     message: "Price must be greater than zero for LIMIT orders"
-    expression: "this.types != 1 || (has(this.price) && (this.price.units > 0 || (this.price.units == 0 && this.price.nanos > 0)))"
+    expression: "this.type != 1 || (has(this.price) && (this.price.units > 0 || (this.price.units == 0 && this.price.nanos > 0)))"
   };
 
 }

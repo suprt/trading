@@ -1,6 +1,8 @@
 package types
 
 import (
+	"encoding/json"
+
 	"google.golang.org/genproto/googleapis/type/decimal"
 )
 
@@ -23,4 +25,12 @@ func DecimalFromProto(p *decimal.Decimal) Decimal {
 		return Decimal{}
 	}
 	return Decimal{value: p.Value}
+}
+
+func (d Decimal) MarshalJSON() ([]byte, error) {
+	return json.Marshal(d.value)
+}
+
+func (d *Decimal) UnmarshalJSON(data []byte) error {
+	return json.Unmarshal(data, &d.value)
 }

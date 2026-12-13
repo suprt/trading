@@ -21,7 +21,7 @@ func NewOrderRepo(pool *pgxpool.Pool) *OrderRepo {
 	return &OrderRepo{pool: pool}
 }
 
-const orderColumns = `id, user_id, market_id, side, types, price_units, price_nanos, price_currency, quantity, status, created_at, updated_at`
+const orderColumns = `id, user_id, market_id, side, type, price_units, price_nanos, price_currency, quantity, status, created_at, updated_at`
 
 func scanOrder(row pgx.Row) (*domain.Order, error) {
 	var o domain.Order
@@ -49,7 +49,7 @@ func (r *OrderRepo) Create(ctx context.Context, o *domain.Order) error {
 	db := shareddb.DBFromContext(ctx, r.pool)
 
 	_, err := db.Exec(ctx, `
-		INSERT INTO orders (id, user_id, market_id, side, types, price_units, price_nanos, price_currency, quantity, status, created_at, updated_at)
+		INSERT INTO orders (id, user_id, market_id, side, type, price_units, price_nanos, price_currency, quantity, status, created_at, updated_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		o.ID, o.UserID, o.MarketID, string(o.Side), string(o.Type),
 		o.Price.Units(), o.Price.Nanos(), o.Price.CurrencyCode(), o.Quantity.Value(), string(o.Status), o.CreatedAt, o.UpdatedAt)
