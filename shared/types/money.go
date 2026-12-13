@@ -51,7 +51,7 @@ func (m Money) MarshalJSON() ([]byte, error) {
 	}{m.units, m.nanos, m.currencyCode})
 }
 
-func (m Money) UnmarshalJSON(data []byte) error {
+func (m *Money) UnmarshalJSON(data []byte) error {
 	var v struct {
 		Units        int64  `json:"units"`
 		Nanos        int32  `json:"nanos"`
