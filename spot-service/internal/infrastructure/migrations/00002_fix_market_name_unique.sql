@@ -7,5 +7,4 @@ CREATE UNIQUE INDEX markets_name_unique_active
 
 -- +goose Down
 DROP INDEX IF EXISTS markets_name_unique_active;
--- Возвращаем старый constraint (на всякий случай)
 ALTER TABLE markets ADD CONSTRAINT markets_name_unique UNIQUE (name);

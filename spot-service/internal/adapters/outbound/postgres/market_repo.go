@@ -52,20 +52,20 @@ func (r *MarketRepo) List(ctx context.Context, roles []domain.Role, limit int, a
 	var rows pgx.Rows
 	var err error
 
-	roleFilter := `(required_roles = '{}' OR required_roles && $1::text[])`
+	baseFilter := `enabled = trued AND deleted_at IS NULL AND (required_roles = '{}' OR required_roles && $1::text[])`
 
 	if afterID == "" {
 		rows, err = db.Query(ctx, `
 			SELECT id, name, required_roles, enabled, deleted_at, created_at, updated_at
 			FROM markets
-			WHERE `+roleFilter+`
+			WHERE `+baseFilter+`
 			ORDER BY created_at DESC, id DESC
 			LIMIT $2`, roleStrings, limit)
 	} else {
 		rows, err = db.Query(ctx, `
 			SELECT id, name, required_roles, enabled, deleted_at, created_at, updated_at
 			FROM markets
-			WHERE `+roleFilter+` AND (created_at, id) < ($2, $3)
+			WHERE `+baseFilter+` AND (created_at, id) < ($2, $3)
 			ORDER BY created_at DESC, id DESC
 			LIMIT $4`, roleStrings, afterCreatedAt, afterID, limit)
 	}
