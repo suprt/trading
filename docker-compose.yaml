@@ -170,7 +170,33 @@ services:
     depends_on:
       - tempo
     restart: unless-stopped
+  loki:
+    image: grafana/loki:3.2.0
+    container_name: trading-loki
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./infra/loki/loki-config.yaml:/etc/loki/local-config.yaml
+      - loki_data:/loki
+    command: -config.file=/etc/loki/local-config.yaml
+    restart: unless-stopped
 
+  alloy:
+    image: grafana/alloy:v1.5.0
+    container_name: trading-alloy
+    ports:
+      - "12345:12345"
+    volumes:
+      - ./infra/alloy/config.alloy:/etc/alloy/config.alloy
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+    depends_on:
+      - loki
+    restart: unless-stopped
 
 volumes:
   postgres_user_data:
@@ -179,3 +205,4 @@ volumes:
   redis_data:
   tempo_data:
   grafana_data:
+  loki_data:

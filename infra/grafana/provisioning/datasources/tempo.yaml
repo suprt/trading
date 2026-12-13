@@ -6,4 +6,13 @@ datasources:
     uid: tempo
     access: proxy
     url: http://tempo:3200
-    isDefault: true
+    jsonData:
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: '-5m'
+        spanEndTimeShift: '5m'
+        tags:
+           - key: 'service.name'
+             value: 'service'
+        filterByTraceID: true
+        filterBySpanID: false

@@ -146,3 +146,43 @@ func TestMarketRepo_List_Pagination(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, page4)
 }
+
+func TestMarketRepo_CreateAfterSoftDelete(t *testing.T) {
+	pool, cleanup := setupPostgres(t)
+	defer cleanup()
+
+	repo := postgres.NewMarketRepo(pool)
+	ctx := context.Background()
+
+	// 1. Создаем рынок
+	m1 := &domain.Market{
+		ID:        domain.MarketID(uuid.NewString()),
+		Name:      "BTC/USDT",
+		Enabled:   true,
+		CreatedAt: time.Now(),
+	}
+	require.NoError(t, repo.Create(ctx, m1))
+
+	// 2. Удаляем его
+	require.NoError(t, repo.SoftDelete(ctx, m1.ID, time.Now()))
+
+	// 3. Пытаемся создать новый с тем же именем (должно пройти)
+	m2 := &domain.Market{
+		ID:        domain.MarketID(uuid.NewString()),
+		Name:      "BTC/USDT", // То же имя
+		Enabled:   true,
+		CreatedAt: time.Now(),
+	}
+	err := repo.Create(ctx, m2)
+	require.NoError(t, err) // <-- Ожидаем успех
+
+	// 4. Пытаемся создать еще один (должна быть ошибка)
+	m3 := &domain.Market{
+		ID:        domain.MarketID(uuid.NewString()),
+		Name:      "BTC/USDT",
+		Enabled:   true,
+		CreatedAt: time.Now(),
+	}
+	err = repo.Create(ctx, m3)
+	require.ErrorIs(t, err, er.ErrMarketNameTaken) // <-- Ожидаем ошибку
+}

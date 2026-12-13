@@ -131,7 +131,7 @@ func (r *MarketRepo) Create(ctx context.Context, m *domain.Market) error {
 		m.ID, m.Name, roles, m.Enabled, m.CreatedAt, m.UpdatedAt)
 	if err != nil {
 		if uv, ok := shareddb.AsUniqueViolation(err); ok {
-			if uv.Constraint == "markets_name_unique" {
+			if uv.Constraint == "markets_name_unique_active" || uv.Constraint == "markets_name_unique" {
 				return er.ErrMarketNameTaken
 			}
 		}
