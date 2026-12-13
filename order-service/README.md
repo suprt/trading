@@ -41,19 +41,29 @@ ACCESS=<access_token>
 grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
   "market_id": "<MARKET_ID>",
   "side": "ORDER_SIDE_BUY",
-  "types": "ORDER_TYPE_LIMIT",
-  "price": "60000",
-  "quantity": "2"
+  "type": "ORDER_TYPE_LIMIT",
+  "price": {
+    "currency_code": "USDT",
+    "units": 60000,
+    "nanos": 0
+  },
+  "quantity": {
+    "value": "2"
+  }
 }' localhost:50053 order.v1.OrderService/CreateOrder
 
 # MARKET-ордер: price не передаётся (игнорируется, если передан)
 grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
   "market_id": "<MARKET_ID>",
   "side": "ORDER_SIDE_SELL",
-  "types": "ORDER_TYPE_MARKET",
-  "quantity": "1"
+  "type": "ORDER_TYPE_MARKET",
+  "quantity": {
+    "value": "1"
+  }
 }' localhost:50053 order.v1.OrderService/CreateOrder
 ```
+
+> Если передать заголовок `idempotency-key: <uuid>`, повторный вызов с тем же ключом вернёт тот же заказ, не создавая дубль.
 
 Ответ:
 
@@ -65,8 +75,14 @@ grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
     "marketId": "...",
     "side": "ORDER_SIDE_BUY",
     "type": "ORDER_TYPE_LIMIT",
-    "price": "60000",
-    "quantity": "2",
+    "price": {
+      "currencyCode": "USDT",
+      "units": "60000",
+      "nanos": 0
+    },
+    "quantity": {
+      "value": "2"
+    },
     "status": "ORDER_STATUS_CREATED",
     "createdAt": "...",
     "updatedAt": "..."
@@ -84,16 +100,6 @@ grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
 }' localhost:50053 order.v1.OrderService/GetOrder
 ```
 
-Ответ:
-
-```json
-{
-  "orderId": "...",
-  "status": "ORDER_STATUS_CREATED",
-  "updatedAt": "..."
-}
-```
-
 ### Отмена заказа
 
 ```bash
@@ -104,10 +110,18 @@ grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
 
 Отменить можно только свой заказ в статусе `ORDER_STATUS_CREATED`. Повторная отмена → `FailedPrecondition`. `REJECTED`/`FILLED`/`CANCELLED` — терминальные, отмена невозможна.
 
-### Список своих заказов
+### Список заказов
 
 ```bash
+# Свои заказы
 grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
+  "page_size": 20
+}' localhost:50053 order.v1.OrderService/ListOrders
+
+# Для админа: все заказы или конкретного юзера
+ADMIN_ACCESS=<admin_access_token>
+grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
+  "user_id": "<USER_ID>",
   "page_size": 20
 }' localhost:50053 order.v1.OrderService/ListOrders
 ```
@@ -116,28 +130,4 @@ grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
 
 ### Админские операции
 
-```bash
-ADMIN_ACCESS=<admin_access_token>
-
-# Получить любой заказ
-grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
-  "order_id": "<ORDER_ID>"
-}' localhost:50053 order.v1.OrderService/AdminGetOrder
-
-
-# Отменить чужой заказ
-grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
-  "order_id": "<ORDER_ID>"
-}' localhost:50053 order.v1.OrderService/AdminCancelOrder
-
-# Все заказы (с пагинацией)
-grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
-  "page_size": 20
-}' localhost:50053 order.v1.OrderService/AdminListOrders
-
-# Заказы конкретного пользователя
-grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
-  "user_id": "<USER_ID>",
-  "page_size": 20
-}' localhost:50053 order.v1.OrderService/AdminListOrders
-```
+Админам доступны те же методы (`GetOrder`, `CancelOrder`, `ListOrders`), но с расширенными правами (могут смотреть/отменять чужие заказы и фильтровать по `user_id`).

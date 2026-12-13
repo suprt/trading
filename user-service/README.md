@@ -1,6 +1,5 @@
 # user-service
 
-
 ## Тесты
 
 ### Юнит-тесты
@@ -32,6 +31,8 @@ go test ./test/e2e/... -v
 
 ### Регистрация
 
+При успешной регистрации пользователь сразу получает токены (не нужно делать отдельный `Login`).
+
 ```bash
 grpcurl -plaintext -d '{
   "email": "user@local",
@@ -40,10 +41,17 @@ grpcurl -plaintext -d '{
 }' localhost:50051 user.v1.UserService/Register
 ```
 
+> Если передать заголовок `idempotency-key: <uuid>`, повторный вызов с тем же ключом вернёт те же самые токены.
+
 Ответ:
 
 ```json
-{ "userId": "..." }
+{ 
+  "userId": "...",
+  "accessToken": "eyJ...",
+  "refreshToken": "...",
+  "accessExpiresIn": "900"
+}
 ```
 
 ### Логин
@@ -82,6 +90,7 @@ grpcurl -plaintext -d '{
   "user_id": "<USER_ID>"
 }' localhost:50051 user.v1.UserService/GetPublicProfile
 ```
+
 ### Обновление своего профиля
 
 ```bash
@@ -101,7 +110,8 @@ grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
 grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
   "email": "new@local",
   "username": "new_username"
-}' localhost:50051 user.v1
+}' localhost:50051 user.v1.UserService/UpdateProfile
+```
 
 ### Смена пароля
 
@@ -150,14 +160,15 @@ grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
 }' localhost:50051 user.v1.UserService/AdminResetPassword
 
 # Изменить профиль (email/username) чужого юзера
+# (тот же метод UpdateProfile, но с указанием user_id)
 grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
   "user_id": "<USER_ID>",
   "username": "renamed_by_admin"
-}' localhost:50051 user.v1.UserService/AdminUpdateProfile
+}' localhost:50051 user.v1.UserService/UpdateProfile
 
 # Или email
 grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
   "user_id": "<USER_ID>",
   "email": "newemail@local"
-}' localhost:50051 user.v1.UserService/AdminUpdateProfile
+}' localhost:50051 user.v1.UserService/UpdateProfile
 ```

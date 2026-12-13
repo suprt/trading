@@ -15,7 +15,7 @@ go test ./internal/adapters/inbound/grpc/... -v
 ### Интеграционные (testcontainers)
 
 **Репозитории (Postgres):**  
-Проверяют SQL, транзакции, маппинг ошибок БД.
+Проверяют SQL, транзакции, пагинацию, фильтрацию по ролям и маппинг ошибок БД.
 
 ```bash
 go test ./internal/adapters/outbound/postgres/... -v
@@ -30,13 +30,24 @@ go test ./test/e2e/... -v
 
 ## Примеры команд
 
-> Токен доступа берётся из `user-service` (метод `Login`). Для админских операций нужен пользователь с ролью `ADMIN`.
+> Токен доступа берётся из `user-service` (метод `Login`). Все методы, кроме `GetMarket`, требуют авторизации. Для админских операций нужен пользователь с ролью `ADMIN`.
 
-### Просмотр доступных рынков (без авторизации)
+### Просмотр доступных рынков (только активные)
+
+Возвращает только те рынки, которые доступны текущему пользователю по его ролям (берутся из JWT), исключая удалённые (`deleted_at`) и выключенные (`enabled: false`).
 
 ```bash
-grpcurl -plaintext -d '{
-  "user_roles": ["ROLE_USER"]
+ACCESS=<access_token>
+
+# Первая страница
+grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
+  "page_size": 10
+}' localhost:50052 spot.v1.SpotInstrumentService/ViewMarkets
+
+# Следующая страница (используем next_page_token из предыдущего ответа)
+grpcurl -plaintext -H "authorization: Bearer $ACCESS" -d '{
+  "page_size": 10,
+  "page_token": "<NEXT_PAGE_TOKEN>"
 }' localhost:50052 spot.v1.SpotInstrumentService/ViewMarkets
 ```
 
@@ -52,7 +63,8 @@ grpcurl -plaintext -d '{
       "createdAt": "...",
       "updatedAt": "..."
     }
-  ]
+  ],
+  "nextPageToken": "..."
 }
 ```
 
@@ -75,6 +87,8 @@ grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
   "enabled": true
 }' localhost:50052 spot.v1.SpotInstrumentService/CreateMarket
 ```
+
+> Если передать заголовок `idempotency-key: <uuid>`, повторный вызов с тем же ключом вернёт тот же рынок, не создавая дубль.
 
 Ответ:
 
@@ -128,10 +142,12 @@ grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
 # Все, включая удалённые и выключенные
 grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
   "include_deleted": true,
-  "include_disabled": true
+  "include_disabled": true,
+  "page_size": 10
 }' localhost:50052 spot.v1.SpotInstrumentService/ListAllMarkets
 
 # Только активные
-grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{}' \
-  localhost:50052 spot.v1.SpotInstrumentService/ListAllMarkets
+grpcurl -plaintext -H "authorization: Bearer $ADMIN_ACCESS" -d '{
+  "page_size": 10
+}' localhost:50052 spot.v1.SpotInstrumentService/ListAllMarkets
 ```
