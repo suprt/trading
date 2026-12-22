@@ -9,7 +9,6 @@ import (
 	"github.com/suprt/trading/spot-service/internal/core/dto"
 	er "github.com/suprt/trading/spot-service/internal/core/errors"
 	"github.com/suprt/trading/spot-service/internal/core/ports/inbound"
-	"google.golang.org/grpc/metadata"
 )
 
 type Handler struct {
@@ -59,12 +58,7 @@ func (h *Handler) CreateMarket(ctx context.Context, req *spotv1.CreateMarketRequ
 		return nil, mapError(er.ErrUnauthenticated)
 	}
 
-	var idemKey string
-	if md, ok := metadata.FromIncomingContext(ctx); ok {
-		if vals := md.Get("idempotency-key"); len(vals) > 0 {
-			idemKey = vals[0]
-		}
-	}
+
 
 	roles, err := rolesFromProto(req.GetRequiredRoles())
 	if err != nil {
@@ -73,7 +67,7 @@ func (h *Handler) CreateMarket(ctx context.Context, req *spotv1.CreateMarketRequ
 	out, err := h.spotService.CreateMarket(ctx, dto.CreateMarketInput{
 		CallerRoles:   callerRoles,
 		Name:          req.GetName(),
-		IdempotencyKey: idemKey,
+		IdempotencyKey: req.GetIdempotencyKey(),
 		RequiredRoles: roles,
 		Enabled:       req.GetEnabled(),
 	})

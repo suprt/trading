@@ -10,7 +10,6 @@ import (
 	"github.com/suprt/trading/order-service/internal/core/ports/inbound"
 	orderv1 "github.com/suprt/trading/proto/order/v1"
 	sharedtypes "github.com/suprt/trading/shared/types"
-	"google.golang.org/grpc/metadata"
 )
 
 type Handler struct {
@@ -40,12 +39,7 @@ func (h *Handler) CreateOrder(ctx context.Context, req *orderv1.CreateOrderReque
 		return nil, mapError(err)
 	}
 
-	var idemKey string
-	if md, ok := metadata.FromIncomingContext(ctx); ok {
-		if vals := md.Get("idempotency-key"); len(vals) > 0 {
-			idemKey = vals[0]
-		}
-	}
+
 	out, err := h.orderService.CreateOrder(ctx, dto.CreateOrderInput{
 		CallerID:       callerID,
 		CallerRoles:    callerRoles,
@@ -54,7 +48,7 @@ func (h *Handler) CreateOrder(ctx context.Context, req *orderv1.CreateOrderReque
 		Type:           orderType,
 		Price:          sharedtypes.MoneyFromProto(req.GetPrice()),
 		Quantity:       sharedtypes.DecimalFromProto(req.GetQuantity()),
-		IdempotencyKey: idemKey,
+		IdempotencyKey: req.GetIdempotencyKey(),
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -91,17 +85,12 @@ func (h *Handler) CancelOrder(ctx context.Context, req *orderv1.CancelOrderReque
 	if !ok {
 		return nil, mapError(er.ErrUnauthenticated)
 	}
-	var idemKey string
-	if md, ok := metadata.FromIncomingContext(ctx); ok {
-		if vals := md.Get("idempotency-key"); len(vals) > 0 {
-			idemKey = vals[0]
-		}
-	}
+
 	out, err := h.orderService.CancelOrder(ctx, dto.CancelOrderInput{
 		CallerID:       callerID,
 		CallerRoles:    callerRoles,
 		OrderID:        domain.OrderID(req.GetOrderId()),
-		IdempotencyKey: idemKey,
+		IdempotencyKey: req.GetIdempotencyKey(),
 	})
 	if err != nil {
 		return nil, mapError(err)

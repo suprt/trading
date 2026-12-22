@@ -10,7 +10,6 @@ import (
 	"github.com/suprt/trading/user-service/internal/core/dto"
 	er "github.com/suprt/trading/user-service/internal/core/errors"
 	"github.com/suprt/trading/user-service/internal/core/ports/inbound"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -24,18 +23,12 @@ func New(userService inbound.UserService) *Handler {
 }
 
 func (h *Handler) Register(ctx context.Context, req *userv1.RegisterRequest) (*userv1.RegisterResponse, error) {
-	var idemKey string
-	if md, ok := metadata.FromIncomingContext(ctx); ok {
-		if vals := md.Get("idempotency-key"); len(vals) > 0 {
-			idemKey = vals[0]
-		}
-	}
 
 	out, err := h.userService.Register(ctx, dto.RegisterInput{
 		Email:          req.GetEmail(),
 		Username:       req.GetUsername(),
 		Password:       req.GetPassword(),
-		IdempotencyKey: idemKey,
+		IdempotencyKey: req.GetIdempotencyKey(),
 	})
 	if err != nil {
 		return nil, mapErr(err)

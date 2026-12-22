@@ -309,12 +309,13 @@ func (x *GetMarketResponse) GetMarket() *Market {
 }
 
 type CreateMarketRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	RequiredRoles []v1.Role              `protobuf:"varint,2,rep,packed,name=required_roles,json=requiredRoles,proto3,enum=common.v1.Role" json:"required_roles,omitempty"`
-	Enabled       bool                   `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Name           string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	RequiredRoles  []v1.Role              `protobuf:"varint,2,rep,packed,name=required_roles,json=requiredRoles,proto3,enum=common.v1.Role" json:"required_roles,omitempty"`
+	Enabled        bool                   `protobuf:"varint,3,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	IdempotencyKey string                 `protobuf:"bytes,4,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateMarketRequest) Reset() {
@@ -366,6 +367,13 @@ func (x *CreateMarketRequest) GetEnabled() bool {
 		return x.Enabled
 	}
 	return false
+}
+
+func (x *CreateMarketRequest) GetIdempotencyKey() string {
+	if x != nil {
+		return x.IdempotencyKey
+	}
+	return ""
 }
 
 type CreateMarketResponse struct {
@@ -838,11 +846,12 @@ const file_spot_v1_spot_proto_rawDesc = "" +
 	"\x10GetMarketRequest\x12%\n" +
 	"\tmarket_id\x18\x01 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\bmarketId\"<\n" +
 	"\x11GetMarketResponse\x12'\n" +
-	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"\xb6\x01\n" +
+	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"\xe9\x01\n" +
 	"\x13CreateMarketRequest\x12<\n" +
 	"\x04name\x18\x01 \x01(\tB(\xbaH%r#\x10\x012\x1f^[A-Z0-9]{2,10}/[A-Z0-9]{2,10}$R\x04name\x12G\n" +
 	"\x0erequired_roles\x18\x02 \x03(\x0e2\x0f.common.v1.RoleB\x0f\xbaH\f\x92\x01\t\"\a\x82\x01\x04\x10\x01 \x00R\rrequiredRoles\x12\x18\n" +
-	"\aenabled\x18\x03 \x01(\bR\aenabled\"?\n" +
+	"\aenabled\x18\x03 \x01(\bR\aenabled\x121\n" +
+	"\x0fidempotency_key\x18\x04 \x01(\tB\b\xbaH\x05r\x03\xb0\x01\x01R\x0eidempotencyKey\"?\n" +
 	"\x14CreateMarketResponse\x12'\n" +
 	"\x06market\x18\x01 \x01(\v2\x0f.spot.v1.MarketR\x06market\"\xba\x01\n" +
 	"\x1aUpdateMarketDetailsRequest\x12%\n" +
