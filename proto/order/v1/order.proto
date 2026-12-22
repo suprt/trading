@@ -32,6 +32,7 @@ enum OrderStatus {
   ORDER_STATUS_REJECTED = 4;
 }
 
+
 message Order {
   string id = 1 [(buf.validate.field).string.uuid = true];
   string user_id = 2 [(buf.validate.field).string.uuid = true];
@@ -52,7 +53,7 @@ service OrderService {
   rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
 }
 
-message CreateOrderRequest{
+message CreateOrderRequest{ //TODO: ключ идемпотентности добавить сюда
   string market_id = 1 [(buf.validate.field).string.uuid = true];
   OrderSide side = 2[
     (buf.validate.field).enum.defined_only = true,

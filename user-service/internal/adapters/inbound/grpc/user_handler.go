@@ -288,13 +288,8 @@ func (h *Handler) ListUsers(ctx context.Context, req *userv1.ListUsersRequest) (
 }
 
 func (h *Handler) GetUserRoles(ctx context.Context, req *userv1.GetUserRolesRequest) (*userv1.GetUserRolesResponse, error) {
-	callerID, ok := auth.UserIDFromContext(ctx) //убрать callerid - GetUserRoles internal метод
-	if !ok {
-		return nil, mapErr(er.ErrUnauthenticated)
-	}
 	out, err := h.userService.GetUserRoles(ctx, dto.GetUserRolesInput{
-		CallerID: callerID,
-		UserID:   domain.UserID(req.UserId),
+		UserID: domain.UserID(req.UserId),
 	})
 	if err != nil {
 		return nil, mapErr(err)

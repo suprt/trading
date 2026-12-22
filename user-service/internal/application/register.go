@@ -213,6 +213,5 @@ func hashRegisterInput(in dto.RegisterInput) string {
 	writeField(in.Email)
 	writeField(in.Username)
 	writeField(in.Password)
-	//TODO: Write - прямая запись
 	return hex.EncodeToString(h.Sum(nil))
 }

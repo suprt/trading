@@ -39,7 +39,7 @@ type Order struct {
 	MarketID  MarketID
 	Side      OrderSide
 	Type      OrderType
-	Price     sharedtypes.Money //TODO: money and decimal сделать в shared свои типы
+	Price     sharedtypes.Money
 	Quantity  sharedtypes.Decimal
 	Status    OrderStatus
 	CreatedAt time.Time

@@ -49,15 +49,15 @@ func (c *MarketCache) InvalidateByID(ctx context.Context, id domain.MarketID) er
 }
 
 func (c *MarketCache) AcquireLock(ctx context.Context, id domain.MarketID) (bool, error) {
-	ok, err := c.client.SetNX(ctx, fmt.Sprintf("markets:%s:lock", id), "1", c.lockTTL).Result() //TODO: Lock конкретного маркета
+	ok, err := c.client.SetNX(ctx, fmt.Sprintf("markets:%s:lock", id), "1", c.lockTTL).Result()
 	return ok, err
 }
 
 func (c *MarketCache) IsLocked(ctx context.Context, id domain.MarketID) (bool, error) {
-	n, err := c.client.Exists(ctx, fmt.Sprintf("markets:%s:lock", id)).Result() //TODO: Lock конкретного маркета
+	n, err := c.client.Exists(ctx, fmt.Sprintf("markets:%s:lock", id)).Result()
 	return n > 0, err
 }
 
 func (c *MarketCache) ReleaseLock(ctx context.Context, id domain.MarketID) error {
-	return c.client.Del(ctx, fmt.Sprintf("markets:%s:lock", id)).Err() //TODO: Lock конкретного маркета
+	return c.client.Del(ctx, fmt.Sprintf("markets:%s:lock", id)).Err()
 }

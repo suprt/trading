@@ -47,5 +47,3 @@ func (uc *ViewMarketsUseCase) ViewMarkets(ctx context.Context, in dto.ViewMarket
 
 	return &dto.ViewMarketsOutput{Markets: markets, NextPageToken: nextPageToken}, nil
 }
-
-//TODO: проверить пагинацию с фильтрами и т.д.

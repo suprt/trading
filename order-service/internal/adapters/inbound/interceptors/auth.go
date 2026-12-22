@@ -61,7 +61,7 @@ func checkRolesVersionFailOpen(
 	ctx context.Context,
 	userID domain.UserID,
 	tokenRV int64,
-	rvStore outbound.RVStore, //TODO: передать redis через интерфейс
+	rvStore outbound.RVStore,
 	reporter outbound.ErrorReporter,
 	rvCheckTimeout time.Duration,
 ) error {
