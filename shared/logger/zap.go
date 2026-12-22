@@ -9,9 +9,9 @@ import (
 )
 
 type Config struct {
-	Level             string // "debug" | "info" | "warn" | "error"
-	Format            string // "console" | "json"
-	SamplingInitial   int
+	Level              string // "debug" | "info" | "warn" | "error"
+	Format             string // "console" | "json"
+	SamplingInitial    int
 	SamplingThereafter int
 }
 
@@ -38,13 +38,13 @@ func New(cfg Config) (*zap.Logger, error) {
 		lvl,
 	)
 
-	if cfg.SamplingInitial>0{
+	if cfg.SamplingInitial > 0 {
 		core = zapcore.NewSamplerWithOptions(
 			core,
 			time.Second,
 			cfg.SamplingInitial,
-			cfg.SamplingThereafter,)
+			cfg.SamplingThereafter)
 	}
 
-	return zap.New(core, zap.AddCaller()), nil
+	return zap.New(core, zap.AddStacktrace(zapcore.ErrorLevel)), nil
 }
