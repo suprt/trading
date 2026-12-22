@@ -21,11 +21,13 @@ type Metrics struct {
 }
 
 type Redis struct {
-	Addr        string        `env:"REDIS_ADDR" envDefault:"localhost:6379"`
-	Username    string        `env:"REDIS_USER" envDefault:"redis_user"`
-	Password    string        `env:"REDIS_PASSWORD"`
-	DB          int           `env:"REDIS_DB" envDefault:"0"`
-	PingTimeout time.Duration `env:"REDIS_PING_TIMEOUT" envDefault:"5s"`
+	Addr         string        `env:"REDIS_ADDR" envDefault:"localhost:6379"`
+	Username     string        `env:"REDIS_USER" envDefault:"redis_user"`
+	Password     string        `env:"REDIS_PASSWORD"`
+	DB           int           `env:"REDIS_DB" envDefault:"0"`
+	PingTimeout  time.Duration `env:"REDIS_PING_TIMEOUT" envDefault:"5s"`
+	PoolSize     int           `env:"REDIS_POOL_SIZE" envDefault:"25"`
+	MinIdleConns int           `env:"REDIS_MIN_IDLE_CONNS" envDefault:"5"`
 }
 
 type JWTSecret struct {

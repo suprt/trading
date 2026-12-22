@@ -69,13 +69,7 @@ func Module(cfg userconfig.Config) fx.Option {
 		// -- Redis --
 		fx.Provide(
 			func(cfg userconfig.Config) shareredis.Config {
-				return shareredis.Config{
-					Addr:        cfg.Redis.Addr,
-					Username:    cfg.Redis.Username,
-					Password:    cfg.Redis.Password,
-					DB:          cfg.Redis.DB,
-					PingTimeout: cfg.Redis.PingTimeout,
-				}
+				return shareredis.Config{Redis: cfg.Redis}
 			},
 			shareredis.NewClient,
 		),
