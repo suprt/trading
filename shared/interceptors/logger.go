@@ -33,15 +33,27 @@ func Logger(logger *zap.Logger) grpc.UnaryServerInterceptor {
 
 		if err != nil {
 			stat, _ := status.FromError(err)
-			fields = append(fields, zap.String("status_code", stat.Code().String()),
+			fields = append(fields,
+				zap.String("status_code", stat.Code().String()),
 				zap.String("status_message", stat.Message()),
 			)
 			switch stat.Code() {
-			case codes.InvalidArgument, codes.NotFound, codes.AlreadyExists, codes.PermissionDenied, codes.Unauthenticated,
-				codes.FailedPrecondition, codes.OutOfRange:
-				logger.Debug("request failed (client)", fields...)
+			case codes.InvalidArgument,
+					codes.NotFound,
+					codes.AlreadyExists,
+					codes.PermissionDenied,
+					codes.Unauthenticated,
+					codes.FailedPrecondition,
+					codes.OutOfRange,
+					codes.Canceled:
+				fields = append(fields, zap.String("error_kind", "client"))
+				logger.Debug("request failed", fields...)
+			case codes.ResourceExhausted:
+				fields = append(fields, zap.String("error_kind", "rate_limit"))
+				logger.Debug("request rate limited", fields...)
 			default:
-				logger.Warn("request failed", fields...)
+				fields = append(fields, zap.String("error_kind", "server"))
+				logger.Error("request failed", fields...)
 			}
 			return resp, err
 		}
