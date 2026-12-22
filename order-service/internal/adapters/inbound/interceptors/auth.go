@@ -8,6 +8,8 @@ import (
 	"github.com/suprt/trading/order-service/internal/core/auth"
 	"github.com/suprt/trading/order-service/internal/core/domain"
 	"github.com/suprt/trading/order-service/internal/core/ports/outbound"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -68,8 +70,9 @@ func checkRolesVersionFailOpen(
 	rvCtx, cancel := context.WithTimeout(ctx, rvCheckTimeout)
 	cachedRV, found, err := rvStore.Get(rvCtx, userID)
 	cancel()
-
+	span := trace.SpanFromContext(ctx)
 	if err != nil {
+		span.SetAttributes(attribute.Bool("auth.rv_fail_open", true))
 		reporter.Report(ctx, err, map[string]string{
 			"op":      "rv_store_get",
 			"user_id": string(userID),
@@ -78,6 +81,7 @@ func checkRolesVersionFailOpen(
 	}
 
 	if found && tokenRV < cachedRV {
+		span.SetAttributes(attribute.Bool("auth.rv_outdated", true))
 		return status.Error(codes.Unauthenticated, "roles outdated")
 	}
 	return nil

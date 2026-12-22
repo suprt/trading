@@ -6,6 +6,8 @@ import (
 
 	"github.com/suprt/trading/spot-service/internal/core/domain"
 	"github.com/suprt/trading/spot-service/internal/core/ports/outbound"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type MarketRepo struct {
@@ -27,12 +29,16 @@ func (r *MarketRepo) ListAll(ctx context.Context, includeDeleted, includeDisable
 	return r.next.ListAll(ctx, includeDeleted, includeDisabled, limit, afterCreatedAt, afterID)
 }
 func (r *MarketRepo) GetByID(ctx context.Context, id domain.MarketID) (*domain.Market, error) {
+	span := trace.SpanFromContext(ctx)
+
 	locked, err := r.cache.IsLocked(ctx, id)
 	if err != nil {
+		span.SetAttributes(attribute.Bool("market_cache.lock_error", true))
 		r.reporter.Report(ctx, err, map[string]string{"op": "cache_is_locked", "market_id": string(id)})
 		locked = true
 	}
 	if locked {
+		span.SetAttributes(attribute.Bool("market_cache.locked", true))
 		return r.next.GetByID(ctx, id)
 	}
 
@@ -40,8 +46,10 @@ func (r *MarketRepo) GetByID(ctx context.Context, id domain.MarketID) (*domain.M
 	if err != nil {
 		r.reporter.Report(ctx, err, map[string]string{"op": "cache_get_by_id", "market_id": string(id)})
 	} else if cached != nil {
+		span.SetAttributes(attribute.Bool("market_cache.hit", true))
 		return cached, nil
 	}
+	span.SetAttributes(attribute.Bool("market_cache.hit", false))
 	markets, err := r.next.GetByID(ctx, id)
 	if err != nil {
 		return nil, err

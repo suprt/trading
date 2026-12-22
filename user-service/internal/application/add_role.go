@@ -7,6 +7,8 @@ import (
 	"github.com/suprt/trading/user-service/internal/core/domain"
 	"github.com/suprt/trading/user-service/internal/core/dto"
 	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type AddRoleUseCase struct {
@@ -26,6 +28,11 @@ func NewAddRoleUseCase(users outbound.UserRepository, rvStore outbound.RolesVers
 }
 
 func (uc *AddRoleUseCase) AddRole(ctx context.Context, in dto.AddRoleInput) error {
+	span := trace.SpanFromContext(ctx)
+	span.SetAttributes(
+		attribute.String("target.user_id", string(in.UserID)),
+		attribute.String("role.name", string(in.Role)),
+	)
 
 	var (
 		target  = &domain.User{}
@@ -61,8 +68,10 @@ func (uc *AddRoleUseCase) AddRole(ctx context.Context, in dto.AddRoleInput) erro
 		return err
 	}
 
+	span.SetAttributes(attribute.Bool("role.updated", updated))
 	if updated {
 		if err := uc.rvStore.Set(ctx, target.ID, target.RolesVersion); err != nil {
+			span.SetAttributes(attribute.Bool("rv.sync_failed", true))
 			uc.reporter.Report(ctx, err, map[string]string{
 				"op":      "rv_store_set",
 				"user_id": string(target.ID),

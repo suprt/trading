@@ -12,6 +12,8 @@ import (
 	"github.com/suprt/trading/user-service/internal/core/dto"
 	er "github.com/suprt/trading/user-service/internal/core/errors"
 	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 )
 
 type RegisterUseCase struct {
@@ -71,6 +73,10 @@ func NewRegisterUseCase(
 const registerIdemScope = "register"
 
 func (r *RegisterUseCase) Register(ctx context.Context, in dto.RegisterInput) (*dto.RegisterOutput, error) {
+	ctx, span := appTracer.Start(ctx, "RegisterUseCase.Register")
+	defer span.End()
+	span.SetAttributes(attribute.Bool("idempotency.key_present", in.IdempotencyKey != ""))
+
 	var reqHash string
 	if in.IdempotencyKey != "" {
 		reqHash = hashRegisterInput(in)
@@ -84,9 +90,11 @@ func (r *RegisterUseCase) Register(ctx context.Context, in dto.RegisterInput) (*
 
 		if rec != nil {
 			if rec.RequestHash != reqHash {
+				span.SetAttributes(attribute.Bool("idempotency.conflict", true))
 				return nil, er.ErrIdempotencyConflict
 			}
 
+			span.SetAttributes(attribute.Bool("idempotency.hit", true))
 			expiresIn := int64(time.Until(rec.AccessExpiresAt).Seconds())
 			if expiresIn < 0 {
 				expiresIn = 0
@@ -98,12 +106,15 @@ func (r *RegisterUseCase) Register(ctx context.Context, in dto.RegisterInput) (*
 				AccessExpiresIn: expiresIn,
 			}, nil
 		}
+		span.SetAttributes(attribute.Bool("idempotency.hit", false))
 	}
 
 	out, accessExpiresAt, err := r.doRegister(ctx, in)
 	if err != nil {
+		span.RecordError(err)
 		return nil, err
 	}
+	span.SetAttributes(attribute.String("user.id", string(out.UserID)))
 
 	if in.IdempotencyKey != "" {
 		rec := &domain.IdempotencyRecord{
@@ -131,12 +142,15 @@ func (r *RegisterUseCase) doRegister(ctx context.Context, in dto.RegisterInput) 
 	if !errors.Is(err, er.ErrUserNotFound) {
 		return nil, time.Time{}, err
 	}
-
+	_, hashSpan := appTracer.Start(ctx, "bcrypt.Hash")
 	hash, err := r.hasher.Hash(in.Password)
 	if err != nil {
+		hashSpan.RecordError(err)
+		hashSpan.SetStatus(codes.Error, err.Error())
+		hashSpan.End()
 		return nil, time.Time{}, err
 	}
-
+	hashSpan.End()
 	now := time.Now()
 	id, err := r.ids.New()
 	if err != nil {

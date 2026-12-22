@@ -8,6 +8,7 @@ import (
 	"github.com/suprt/trading/order-service/internal/core/dto"
 	"github.com/suprt/trading/order-service/internal/core/ports/outbound"
 	sharedtypes "github.com/suprt/trading/shared/types"
+	"go.opentelemetry.io/otel/attribute"
 )
 
 type CreateOrderUseCase struct {
@@ -41,6 +42,15 @@ func NewCreateOrderUseCase(
 }
 
 func (uc *CreateOrderUseCase) CreateOrder(ctx context.Context, in dto.CreateOrderInput) (*dto.CreateOrderOutput, error) {
+	ctx, span := appTracer.Start(ctx, "CreateOrderUseCase.CreateOrder")
+	defer span.End()
+
+	span.SetAttributes(
+		attribute.String("market.id", string(in.MarketID)),
+		attribute.String("order.side", string(in.Side)),
+		attribute.String("order.type", string(in.Type)),
+		attribute.Bool("idempotency.key_present", in.IdempotencyKey != ""),
+	)
 
 	if in.IdempotencyKey != "" {
 		rec, err := uc.idemStore.Get(ctx, "create_order", in.IdempotencyKey)
@@ -48,6 +58,10 @@ func (uc *CreateOrderUseCase) CreateOrder(ctx context.Context, in dto.CreateOrde
 			uc.reporter.Report(ctx, err, map[string]string{"op": "idempotency_get", "key": in.IdempotencyKey})
 		}
 		if rec != nil && rec.Order != nil {
+			span.SetAttributes(
+				attribute.Bool("idempotency.hit", true),
+				attribute.String("order.id", string(rec.Order.ID)),
+			)
 			return &dto.CreateOrderOutput{Order: rec.Order}, nil
 		}
 	}
@@ -94,5 +108,9 @@ func (uc *CreateOrderUseCase) CreateOrder(ctx context.Context, in dto.CreateOrde
 			uc.reporter.Report(ctx, err, map[string]string{"op": "idempotency_set", "key": in.IdempotencyKey})
 		}
 	}
+	span.SetAttributes(
+		attribute.String("order.id", string(order.ID)),
+		attribute.String("order.status", string(order.Status)),
+	)
 	return &dto.CreateOrderOutput{Order: order}, nil
 }

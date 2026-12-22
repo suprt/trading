@@ -10,6 +10,8 @@ import (
 
 	"github.com/redis/go-redis/v9"
 	sharedconfig "github.com/suprt/trading/shared/config"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -32,11 +34,14 @@ func UnaryCategoryRateLimiter(
 	reporter ErrorReporter,
 ) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		span := trace.SpanFromContext(ctx)
 		if authInfo.IsAdmin(ctx) {
+			span.SetAttributes(attribute.Bool("ratelimit.admin_skip", true))
 			return handler(ctx, req)
 		}
 
 		cat, ok := authInfo.Category(ctx)
+		span.SetAttributes(attribute.String("ratelimit.category", cat))
 		if !ok {
 			cat = "basic"
 		}
@@ -54,20 +59,30 @@ func UnaryCategoryRateLimiter(
 		ipKey := fmt.Sprintf("rl:ip:%s:%s:minute", ip, cat)
 		allowed, err := checkLimit(ctx, client, ipKey, int64(limits.PerIPRPM), time.Minute)
 		if err != nil {
+			span.SetAttributes(attribute.Bool("ratelimit.degraded", true))
 			reporter.Report(ctx, err, map[string]string{"op": "rate_limit_ip"})
 			return handler(ctx, req)
 		}
 		if !allowed {
+			span.SetAttributes(
+				attribute.Bool("ratelimit.exceeded", true),
+				attribute.String("ratelimit.scope", "ip"),
+			)
 			return nil, status.Error(codes.ResourceExhausted, "too many requests")
 		}
 
 		catKey := fmt.Sprintf("rl:cat:%s:second", cat)
 		allowed, err = checkLimit(ctx, client, catKey, int64(limits.BudgetRPS), time.Second)
 		if err != nil {
+			span.SetAttributes(attribute.Bool("ratelimit.degraded", true))
 			reporter.Report(ctx, err, map[string]string{"op": "rate_limit_cat"})
 			return handler(ctx, req)
 		}
 		if !allowed {
+			span.SetAttributes(
+				attribute.Bool("ratelimit.exceeded", true),
+				attribute.String("ratelimit.scope", "category"),
+			)
 			return nil, status.Error(codes.ResourceExhausted, "too many requests")
 		}
 

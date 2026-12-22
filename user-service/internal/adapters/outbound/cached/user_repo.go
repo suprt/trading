@@ -8,6 +8,8 @@ import (
 	"github.com/suprt/trading/user-service/internal/core/domain"
 	er "github.com/suprt/trading/user-service/internal/core/errors"
 	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 type UserRepo struct {
@@ -56,14 +58,23 @@ func (r *UserRepo) UpdateRoles(ctx context.Context, u *domain.User) error {
 	return nil
 }
 func (r *UserRepo) GetByID(ctx context.Context, id domain.UserID) (*domain.User, error) {
+	span := trace.SpanFromContext(ctx)
+
 	u, err := r.cache.Get(ctx, id)
 	if err == nil {
+		span.SetAttributes(attribute.Bool("user_cache.hit", true))
 		return u, nil
 	}
 	if errors.Is(err, er.ErrUserNotFound) {
+		span.SetAttributes(
+			attribute.Bool("user_cache.hit", true),
+			attribute.Bool("user_cache.negative_hit", true),
+		)
 		return nil, err
 	}
+	span.SetAttributes(attribute.Bool("user_cache.hit", false))
 	if !errors.Is(err, er.ErrCacheMiss) {
+		span.SetAttributes(attribute.Bool("user_cache.error", true))
 		r.reporter.Report(ctx, err, map[string]string{"op": "cache_get", "user_id": string(id)})
 	}
 
@@ -84,11 +95,16 @@ func (r *UserRepo) GetByID(ctx context.Context, id domain.UserID) (*domain.User,
 }
 
 func (r *UserRepo) GetByEmail(ctx context.Context, email string) (*domain.User, error) {
+	span := trace.SpanFromContext(ctx)
+
 	u, err := r.cache.GetByEmail(ctx, email)
 	if err == nil {
+		span.SetAttributes(attribute.Bool("user_email_cache.hit", true))
 		return u, nil
 	}
+	span.SetAttributes(attribute.Bool("user_email_cache.hit", false))
 	if !errors.Is(err, er.ErrCacheMiss) {
+		span.SetAttributes(attribute.Bool("user_email_cache.error", true))
 		r.reporter.Report(ctx, err, map[string]string{"op": "cache_get_by_email", "email": email})
 	}
 

@@ -9,6 +9,7 @@ import (
 	"github.com/suprt/trading/user-service/internal/core/dto"
 	er "github.com/suprt/trading/user-service/internal/core/errors"
 	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
+	"go.opentelemetry.io/otel/attribute"
 )
 
 type LoginConfig struct {
@@ -51,6 +52,9 @@ func NewLoginUseCase(
 const dummyHash = "$2a$14$Y1h4TLCDNO0vfZKBm9VEH.U1OdRIV/8Zz.1p1Jc2jLeoAbxdIdwc2"
 
 func (l *LoginUseCase) Login(ctx context.Context, in dto.LoginInput) (*dto.LoginOutput, error) {
+	ctx, span := appTracer.Start(ctx, "LoginUseCase.Login")
+	defer span.End()
+
 	var user *domain.User
 	var access domain.AccessToken
 	var refresh domain.RefreshToken
@@ -59,7 +63,9 @@ func (l *LoginUseCase) Login(ctx context.Context, in dto.LoginInput) (*dto.Login
 		var err error
 		user, err = l.users.GetByEmail(ctx, in.Email)
 		if err != nil {
+			_, cmpSpan := appTracer.Start(ctx, "bcrypt.Compare")
 			_ = l.hasher.Compare(dummyHash, in.Password)
+			cmpSpan.End()
 			if errors.Is(err, er.ErrUserNotFound) {
 				return er.ErrInvalidCredentials
 			}
@@ -74,7 +80,10 @@ func (l *LoginUseCase) Login(ctx context.Context, in dto.LoginInput) (*dto.Login
 			return err
 		}
 
-		if err := l.hasher.Compare(creds.PasswordHash, in.Password); err != nil {
+		_, cmpSpan := appTracer.Start(ctx, "bcrypt.Compare")
+		cmpErr := l.hasher.Compare(creds.PasswordHash, in.Password)
+		cmpSpan.End()
+		if cmpErr != nil {
 			return er.ErrInvalidCredentials
 		}
 
@@ -99,8 +108,10 @@ func (l *LoginUseCase) Login(ctx context.Context, in dto.LoginInput) (*dto.Login
 		return l.sessions.Save(ctx, session)
 	})
 	if err != nil {
+		span.RecordError(err)
 		return nil, err
 	}
+	span.SetAttributes(attribute.String("user.id", string(user.ID)))
 
 	return &dto.LoginOutput{
 		UserID:          user.ID,

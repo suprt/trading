@@ -6,6 +6,8 @@ import (
 
 	"github.com/redis/go-redis/v9"
 	"github.com/suprt/trading/shared/config"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -26,7 +28,7 @@ type ErrorReporter interface {
 func UnaryRateLimiter(client *redis.Client, cfg RateLimiterConfig, reporter ErrorReporter) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any,
 		info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
-
+		span := trace.SpanFromContext(ctx)
 		rule, ok := cfg.Methods[info.FullMethod]
 		if !ok {
 			rule = cfg.Default
@@ -43,6 +45,7 @@ func UnaryRateLimiter(client *redis.Client, cfg RateLimiterConfig, reporter Erro
 		key := fmt.Sprintf("ratelimit:%s:%s", info.FullMethod, ip)
 		count, err := client.Incr(ctx, key).Result()
 		if err != nil {
+			span.SetAttributes(attribute.Bool("ratelimit.degraded", true))
 			if reporter != nil {
 				reporter.Report(ctx, err, map[string]string{
 					"op":     "rate_limit_incr",
@@ -55,6 +58,7 @@ func UnaryRateLimiter(client *redis.Client, cfg RateLimiterConfig, reporter Erro
 		if count == 1 {
 			err = client.Expire(ctx, key, rule.Window).Err()
 			if err != nil {
+				span.SetAttributes(attribute.Bool("ratelimit.degraded", true))
 				if reporter != nil {
 					reporter.Report(ctx, err, map[string]string{
 						"op":     "rate_limit_expire",
@@ -66,6 +70,11 @@ func UnaryRateLimiter(client *redis.Client, cfg RateLimiterConfig, reporter Erro
 		}
 
 		if count > int64(rule.Limit) {
+			span.SetAttributes(
+				attribute.Bool("ratelimit.exceeded", true),
+				attribute.Int64("ratelimit.count", count),
+				attribute.Int("ratelimit.limit", rule.Limit),
+			)
 			return nil, status.Error(codes.ResourceExhausted, "too many requests")
 		}
 		return handler(ctx, req)
