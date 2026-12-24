@@ -144,3 +144,16 @@ func collectOrders(rows pgx.Rows) ([]*domain.Order, error) {
 	}
 	return orders, nil
 }
+
+func (r *OrderRepo) CancelByMarketID(ctx context.Context, marketID domain.MarketID, now time.Time) (int64, error) {
+	db := shareddb.DBFromContext(ctx, r.pool)
+	res, err := db.Exec(ctx, `
+				UPDATE orders
+				SET status = $1, updated_at = $2
+				WHERE market_id = $3 AND status = $4`,
+		string(domain.OrderStatusCancelled), now, marketID, string(domain.OrderStatusCreated))
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected(), nil
+}

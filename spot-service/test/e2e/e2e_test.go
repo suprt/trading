@@ -76,9 +76,10 @@ func TestE2E_CreateMarket_Forbidden(t *testing.T) {
 	ctx := authCtx(t, "user-1", []string{"USER"})
 
 	_, err := client.CreateMarket(ctx, &spotv1.CreateMarketRequest{
-		Name:          "TEST/USDT",
-		RequiredRoles: []commonv1.Role{commonv1.Role_ROLE_USER},
-		Enabled:       true,
+		Name:           "TEST/USDT",
+		RequiredRoles:  []commonv1.Role{commonv1.Role_ROLE_USER},
+		Enabled:        true,
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
@@ -91,9 +92,10 @@ func TestE2E_CreateMarket_Success(t *testing.T) {
 	ctx := authCtx(t, "admin-1", []string{"ADMIN"})
 
 	out, err := client.CreateMarket(ctx, &spotv1.CreateMarketRequest{
-		Name:          "NEW/USDT",
-		RequiredRoles: []commonv1.Role{commonv1.Role_ROLE_USER},
-		Enabled:       true,
+		Name:           "NEW/USDT",
+		RequiredRoles:  []commonv1.Role{commonv1.Role_ROLE_USER},
+		Enabled:        true,
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.NoError(t, err)
 	require.Equal(t, "NEW/USDT", out.Market.Name)
@@ -151,9 +153,10 @@ func TestE2E_CreateMarket_Idempotency(t *testing.T) {
 	ctx = metadata.AppendToOutgoingContext(ctx, "idempotency-key", "market-idem-key-999")
 
 	req := &spotv1.CreateMarketRequest{
-		Name:          "SLL/USDT",
-		RequiredRoles: []commonv1.Role{commonv1.Role_ROLE_USER},
-		Enabled:       true,
+		Name:           "SLL/USDT",
+		RequiredRoles:  []commonv1.Role{commonv1.Role_ROLE_USER},
+		Enabled:        true,
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	}
 
 	// 1. Первый вызов — должен создать рынок

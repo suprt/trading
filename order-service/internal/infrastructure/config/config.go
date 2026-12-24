@@ -39,10 +39,16 @@ type Timeouts struct {
 type Idempotency struct {
 	TTL time.Duration `env:"Idempotency_TTL" envDefault:"1h"`
 }
+
+type KafkaConsumer struct {
+	MarketEventsGroup string `env:"KAFKA_MARKET_EVENTS_GROUP" envDefault:"order-service.market-events"`
+	MaxRetries        int    `env:"KAFKA_MAX_RETRIES"         envDefault:"3"`
+}
 type Config struct {
 	sharedconfig.Log
 	sharedconfig.Redis
 	sharedconfig.GRPC
+	sharedconfig.Kafka
 	Postgres                         Postgres
 	JWT                              JWT
 	Internal                         Internal
@@ -50,6 +56,7 @@ type Config struct {
 	SpotService                      SpotService
 	Timeouts                         Timeouts
 	Idempotency                      Idempotency
+	KafkaConsumer                    KafkaConsumer
 	sharedconfig.CategoryRateLimiter `yaml:"rate_limiter"`
 	sharedconfig.Tracing
 }

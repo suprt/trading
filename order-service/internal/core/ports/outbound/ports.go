@@ -13,6 +13,7 @@ type OrderRepository interface {
 	// Cancel возвращает (order, true, nil) при успехе, (nil, false, nil) если строка не обновлена.
 	Cancel(ctx context.Context, id domain.OrderID, userID *domain.UserID, now time.Time) (*domain.Order, bool, error)
 	ListAll(ctx context.Context, userID *domain.UserID, limit int, afterCreatedAt time.Time, afterID domain.OrderID) ([]*domain.Order, error)
+	CancelByMarketID(ctx context.Context, marketID domain.MarketID, now time.Time) (int64, error)
 }
 
 type UserClient interface {
@@ -46,4 +47,9 @@ type IdempotencyStore interface {
 
 type RVStore interface {
 	Get(ctx context.Context, userID domain.UserID) (rv int64, found bool, err error)
+}
+
+type InboxRepository interface {
+	// TryInsert возвращает (true, nil), если событие новое, и (false, nil), если уже обработано.
+	TryInsert(ctx context.Context, eventID string, eventType string) (bool, error)
 }

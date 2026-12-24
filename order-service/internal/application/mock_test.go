@@ -24,6 +24,17 @@ type mockOrderRepo struct {
 	orders map[domain.OrderID]*domain.Order
 }
 
+func (m *mockOrderRepo) CancelByMarketID(_ context.Context, marketID domain.MarketID, now time.Time) (int64, error) {
+	var count int64
+	for _, o := range m.orders {
+		if o.MarketID == marketID && o.Status == domain.OrderStatusCreated {
+			o.Status = domain.OrderStatusCancelled
+			o.UpdatedAt = now
+			count++
+		}
+	}
+	return count, nil
+}
 func newMockOrderRepo() *mockOrderRepo {
 	return &mockOrderRepo{orders: make(map[domain.OrderID]*domain.Order)}
 }
@@ -156,4 +167,26 @@ func (m *mockIdempotencyStore) Get(_ context.Context, scope string, key string) 
 func (m *mockIdempotencyStore) Set(_ context.Context, scope string, key string, rec *domain.IdempotencyRecord, _ time.Duration) error {
 	m.data[scope+":"+key] = rec
 	return nil
+}
+
+type mockInboxRepo struct {
+	seen map[string]struct{}
+}
+
+func newMockInboxRepo() *mockInboxRepo {
+	return &mockInboxRepo{seen: make(map[string]struct{})}
+}
+
+func (m *mockInboxRepo) TryInsert(_ context.Context, eventID string, _ string) (bool, error) {
+	if _, exists := m.seen[eventID]; exists {
+		return false, nil
+	}
+	m.seen[eventID] = struct{}{}
+	return true, nil
+}
+
+type mockUoW struct{}
+
+func (m *mockUoW) Do(ctx context.Context, fn func(ctx context.Context) error) error {
+	return fn(ctx)
 }

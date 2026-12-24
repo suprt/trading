@@ -88,6 +88,16 @@ func setupTestServer(t *testing.T, callerRoles []string) (spotv1.SpotInstrumentS
 
 	// 3. cfg
 	cfg := spotconfig.Config{
+		Kafka: sharedconfig.Kafka{
+			// franz-go подключается лениво, так что для обычных e2e без Kafka
+			// достаточно валидного адреса-заглушки
+			Brokers: []string{"127.0.0.1:9092"},
+		},
+		Outbox: spotconfig.Outbox{
+			PollInterval: time.Second,
+			BatchSize:    50,
+			MaxAttempts:  5,
+		},
 		GRPC: sharedconfig.GRPC{
 			Addr:        "bufconn",
 			StopTimeout: 5 * time.Second,

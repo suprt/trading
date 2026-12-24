@@ -24,9 +24,10 @@ func TestE2E_UserLifecycle(t *testing.T) {
 
 	// 1. Register
 	_, err := client.Register(ctx, &userv1.RegisterRequest{
-		Email:    "lifecycle@local",
-		Username: "lifecycle_user",
-		Password: "secret123",
+		Email:          "lifecycle@local",
+		Username:       "lifecycle_user",
+		Password:       "secret123",
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.NoError(t, err)
 
@@ -134,6 +135,7 @@ func TestE2E_Security(t *testing.T) {
 	// 5. GetUserByID обычным юзером → PermissionDenied
 	_, err = client.Register(ctx, &userv1.RegisterRequest{
 		Email: "normal@local", Username: "normal_user", Password: "secret123",
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.NoError(t, err)
 	loginResp, err := client.Login(ctx, &userv1.LoginRequest{Email: "normal@local", Password: "secret123"})
@@ -153,12 +155,14 @@ func TestE2E_Conflicts(t *testing.T) {
 	// Первый юзер
 	_, err := client.Register(ctx, &userv1.RegisterRequest{
 		Email: "conflict@local", Username: "conflict_user", Password: "secret123",
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.NoError(t, err)
 
 	// Email занят
 	_, err = client.Register(ctx, &userv1.RegisterRequest{
 		Email: "conflict@local", Username: "different_user", Password: "secret123",
+		IdempotencyKey: "00000000-0000-0000-0000-000000000006",
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.AlreadyExists, status.Code(err))
@@ -167,6 +171,7 @@ func TestE2E_Conflicts(t *testing.T) {
 	// Username занят
 	_, err = client.Register(ctx, &userv1.RegisterRequest{
 		Email: "different@local", Username: "conflict_user", Password: "secret123",
+		IdempotencyKey: "00000000-0000-0000-0000-000000000007",
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.AlreadyExists, status.Code(err))
@@ -181,6 +186,7 @@ func TestE2E_PublicProfile(t *testing.T) {
 	// Создаём юзера
 	regResp, err := client.Register(ctx, &userv1.RegisterRequest{
 		Email: "public@local", Username: "public_user", Password: "secret123",
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.NoError(t, err)
 
@@ -207,9 +213,10 @@ func TestE2E_AdminFlow(t *testing.T) {
 
 	// 1. Создаём обычного юзера (target)
 	targetResp, err := client.Register(ctx, &userv1.RegisterRequest{
-		Email:    "target@local",
-		Username: "target_user",
-		Password: "secret123",
+		Email:          "target@local",
+		Username:       "target_user",
+		Password:       "secret123",
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.NoError(t, err)
 	targetID := targetResp.UserId
@@ -348,9 +355,10 @@ func TestE2E_RateLimit_Isolation(t *testing.T) {
 
 	// Register — работает (другой метод, другой счётчик)
 	_, err = client.Register(ctx, &userv1.RegisterRequest{
-		Email:    "new@local",
-		Username: "new_user",
-		Password: "secret123",
+		Email:          "new@local",
+		Username:       "new_user",
+		Password:       "secret123",
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	assert.Equal(t, codes.OK, status.Code(err))
 }

@@ -22,7 +22,9 @@ type outboxWorkerParams struct {
 func RunOutboxWorker(p outboxWorkerParams) {
 	ctx, cancel := context.WithCancel(context.Background())
 	var wg sync.WaitGroup
-
+	if p.Cfg.Outbox.PollInterval <= 0 {
+		p.Cfg.Outbox.PollInterval = time.Second
+	}
 	p.LC.Append(fx.Hook{
 		OnStart: func(_ context.Context) error {
 			wg.Add(1)

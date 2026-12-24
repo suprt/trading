@@ -189,3 +189,61 @@ func (m *mockIdempotencyStore) Set(_ context.Context, scope string, key string, 
 type mockErrorReporter struct{}
 
 func (m *mockErrorReporter) Report(ctx context.Context, err error, attrs map[string]string) {}
+
+type mockOutboxRepo struct {
+	events []*domain.OutboxEvent
+}
+
+func newMockOutboxRepo() *mockOutboxRepo {
+	return &mockOutboxRepo{}
+}
+
+func (m *mockOutboxRepo) Save(_ context.Context, e *domain.OutboxEvent) error {
+	m.events = append(m.events, e)
+	return nil
+}
+
+func (m *mockOutboxRepo) FetchPendingForUpdate(_ context.Context, limit int) ([]*domain.OutboxEvent, error) {
+	var out []*domain.OutboxEvent
+	for _, e := range m.events {
+		if e.Status == domain.OutboxStatusPending {
+			out = append(out, e)
+			if len(out) >= limit {
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
+func (m *mockOutboxRepo) MarkSent(_ context.Context, id string, sentAt time.Time) error {
+	for _, e := range m.events {
+		if e.ID == id {
+			e.Status = domain.OutboxStatusSent
+			e.SentAt = &sentAt
+			return nil
+		}
+	}
+	return nil
+}
+
+func (m *mockOutboxRepo) MarkFailed(_ context.Context, id string, errMsg string, nextRetryAt time.Time, permanent bool) error {
+	for _, e := range m.events {
+		if e.ID == id {
+			e.Attempts++
+			e.LastError = &errMsg
+			e.NextRetryAt = nextRetryAt
+			if permanent {
+				e.Status = domain.OutboxStatusFailed
+			}
+			return nil
+		}
+	}
+	return nil
+}
+
+type mockUoW struct{}
+
+func (m *mockUoW) Do(ctx context.Context, fn func(ctx context.Context) error) error {
+	return fn(ctx)
+}

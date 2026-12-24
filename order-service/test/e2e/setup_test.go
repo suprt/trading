@@ -115,6 +115,13 @@ func setupTestServer(t *testing.T, userRoles []domain.Role, markets map[domain.M
 			PingTimeout: 10 * time.Second},
 		Premium: sharedconfig.CategoryLimits{PerIPRPM: perIPRPM, BudgetRPS: 1000},
 		Basic:   sharedconfig.CategoryLimits{PerIPRPM: perIPRPM, BudgetRPS: 1000},
+		Kafka: sharedconfig.Kafka{
+			Brokers: []string{"127.0.0.1:9092"},
+		},
+		KafkaConsumer: orderconfig.KafkaConsumer{
+			MarketEventsGroup: "order-service.market-events-test",
+			MaxRetries:        3,
+		},
 	}
 
 	users := &fakeUserClient{roles: userRoles}

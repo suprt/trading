@@ -4,12 +4,14 @@ import (
 	"context"
 	"log"
 	"os"
+	"sync"
 
 	"buf.build/go/protovalidate"
 	"github.com/joho/godotenv"
 	"github.com/redis/go-redis/v9"
 	grpchand "github.com/suprt/trading/order-service/internal/adapters/inbound/grpc"
 	orderinters "github.com/suprt/trading/order-service/internal/adapters/inbound/interceptors"
+	orderkafka "github.com/suprt/trading/order-service/internal/adapters/inbound/kafka"
 	orderjwt "github.com/suprt/trading/order-service/internal/adapters/outbound/jwt"
 	"github.com/suprt/trading/order-service/internal/adapters/outbound/postgres"
 	"github.com/suprt/trading/order-service/internal/adapters/outbound/rediscache"
@@ -23,13 +25,16 @@ import (
 	spotv1 "github.com/suprt/trading/proto/spot/v1"
 	sharedconfig "github.com/suprt/trading/shared/config"
 	"github.com/suprt/trading/shared/db"
+	"github.com/suprt/trading/shared/events"
 	"github.com/suprt/trading/shared/grpcServer"
 	"github.com/suprt/trading/shared/idgen"
 	sharedinters "github.com/suprt/trading/shared/interceptors"
+	sharedkafka "github.com/suprt/trading/shared/kafka"
 	"github.com/suprt/trading/shared/logger"
 	shareredis "github.com/suprt/trading/shared/redis"
 	sharedtracing "github.com/suprt/trading/shared/tracing"
 	"github.com/suprt/trading/shared/zaperror"
+	"github.com/twmb/franz-go/pkg/kgo"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
@@ -56,6 +61,7 @@ func Module(cfg orderconfig.Config) fx.Option {
 		fx.Provide(func(r *zaperror.Reporter) outbound.ErrorReporter { return r }),
 		fx.Provide(func(r *zaperror.Reporter) sharedinters.ErrorReporter { return r }),
 		fx.Provide(func(r *zaperror.Reporter) shareredis.ErrorReporter { return r }),
+		fx.Provide(func(r *zaperror.Reporter) db.ErrorReporter { return r }),
 		// --- Postgres ---
 		fx.Provide(
 			func(cfg orderconfig.Config) db.Config {
@@ -69,6 +75,7 @@ func Module(cfg orderconfig.Config) fx.Option {
 				}
 			},
 			db.NewPostgres,
+			fx.Annotate(db.NewUoW, fx.As(new(outbound.UnitOfWork))),
 		),
 
 		// --- Redis (только для rate limiter) ---
@@ -100,6 +107,56 @@ func Module(cfg orderconfig.Config) fx.Option {
 			lc.Append(fx.Hook{
 				OnStart: func(ctx context.Context) error {
 					return migrations.Up(ctx, cfg.Postgres.DSN)
+				},
+			})
+		}),
+
+		// --- Kafka ---
+		fx.Provide(application.NewHandleMarketDeactivatedUseCase),
+		fx.Provide(fx.Annotate(func(s *application.HandleMarketDeactivatedUseCase) inbound.MarketEventHandler { return s })),
+
+		fx.Provide(
+			func(lc fx.Lifecycle, cfg orderconfig.Config) (*kgo.Client, error) {
+				cl, err := sharedkafka.NewConsumer(
+					cfg.Kafka.Brokers,
+					cfg.KafkaConsumer.MarketEventsGroup,
+					events.TopicMarketEvents,
+				)
+				if err != nil {
+					return nil, err
+				}
+				lc.Append(fx.Hook{
+					OnStop: func(_ context.Context) error {
+						cl.Close()
+						return nil
+					},
+				})
+				return cl, nil
+			},
+			fx.Annotate(postgres.NewInboxRepo, fx.As(new(outbound.InboxRepository))),
+			func(cfg orderconfig.Config) orderkafka.MarketConsumerConfig {
+				return orderkafka.MarketConsumerConfig{
+					MaxRetries: cfg.KafkaConsumer.MaxRetries,
+				}
+			},
+			orderkafka.NewMarketConsumer,
+		),
+		fx.Invoke(func(lc fx.Lifecycle, c *orderkafka.MarketConsumer) {
+			ctx, cancel := context.WithCancel(context.Background())
+			var wg sync.WaitGroup
+			lc.Append(fx.Hook{
+				OnStart: func(_ context.Context) error {
+					wg.Add(1)
+					go func() {
+						defer wg.Done()
+						c.Run(ctx)
+					}()
+					return nil
+				},
+				OnStop: func(_ context.Context) error {
+					cancel()
+					wg.Wait()
+					return nil
 				},
 			})
 		}),
