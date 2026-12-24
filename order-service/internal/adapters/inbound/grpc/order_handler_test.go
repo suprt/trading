@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/suprt/trading/order-service/internal/core/auth"
+	sharedtypes "github.com/suprt/trading/shared/types"
 	"go.uber.org/mock/gomock"
 	"google.golang.org/genproto/googleapis/type/decimal"
 	"google.golang.org/genproto/googleapis/type/money"
@@ -21,13 +22,14 @@ import (
 	orderv1 "github.com/suprt/trading/proto/order/v1"
 )
 
-func usdt(units int64, nanos int32) *money.Money {
-	return &money.Money{CurrencyCode: "USDT", Units: units, Nanos: nanos}
+func usdt(units int64, nanos int32) sharedtypes.Money {
+	return sharedtypes.MoneyFromProto(&money.Money{CurrencyCode: "USDT", Units: units, Nanos: nanos})
 }
 
-func dec(val string) *decimal.Decimal {
-	return &decimal.Decimal{Value: val}
+func dec(val string) sharedtypes.Decimal {
+	return sharedtypes.DecimalFromProto(&decimal.Decimal{Value: val})
 }
+
 func newTestOrder() *domain.Order {
 	return &domain.Order{
 		ID:       "00000000-0000-0000-0000-000000000001",
@@ -66,8 +68,8 @@ func TestHandler_CreateOrder_Success(t *testing.T) {
 		MarketId: "00000000-0000-0000-0000-000000000003",
 		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
 		Type:     orderv1.OrderType_ORDER_TYPE_LIMIT,
-		Price:    usdt(60000, 0),
-		Quantity: dec("2"),
+		Price:    usdt(60000, 0).ToProto(),
+		Quantity: dec("2").ToProto(),
 	})
 	require.NoError(t, err)
 	require.Equal(t, "00000000-0000-0000-0000-000000000001", resp.Order.Id)
@@ -87,7 +89,7 @@ func TestHandler_CreateOrder_InvalidSide(t *testing.T) {
 		MarketId: "00000000-0000-0000-0000-000000000003",
 		Side:     orderv1.OrderSide_ORDER_SIDE_UNSPECIFIED,
 		Type:     orderv1.OrderType_ORDER_TYPE_LIMIT,
-		Quantity: dec("2"),
+		Quantity: dec("2").ToProto(),
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
@@ -110,7 +112,7 @@ func TestHandler_CreateOrder_InvalidPrice(t *testing.T) {
 		MarketId: "00000000-0000-0000-0000-000000000003",
 		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
 		Type:     orderv1.OrderType_ORDER_TYPE_LIMIT,
-		Quantity: dec("2"),
+		Quantity: dec("2").ToProto(),
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))

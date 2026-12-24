@@ -2,6 +2,7 @@ package e2e_test
 
 import (
 	"context"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -9,7 +10,6 @@ import (
 	"google.golang.org/genproto/googleapis/type/decimal"
 	"google.golang.org/genproto/googleapis/type/money"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
 	"github.com/suprt/trading/order-service/internal/core/domain"
@@ -38,11 +38,12 @@ func TestE2E_CreateOrder_Success(t *testing.T) {
 	defer env.cleanup()
 	price := &money.Money{CurrencyCode: "USDT", Units: 60000}
 	resp, err := env.client.CreateOrder(authCtx(t, userID, []string{"USER"}), &orderv1.CreateOrderRequest{
-		MarketId: string(marketID),
-		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
-		Type:     orderv1.OrderType_ORDER_TYPE_LIMIT,
-		Price:    &money.Money{CurrencyCode: "USDT", Units: 60000},
-		Quantity: &decimal.Decimal{Value: "2"},
+		MarketId:       string(marketID),
+		Side:           orderv1.OrderSide_ORDER_SIDE_BUY,
+		Type:           orderv1.OrderType_ORDER_TYPE_LIMIT,
+		Price:          &money.Money{CurrencyCode: "USDT", Units: 60000},
+		Quantity:       &decimal.Decimal{Value: "2"},
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.NoError(t, err)
 	require.Equal(t, orderv1.OrderStatus_ORDER_STATUS_CREATED, resp.Order.Status)
@@ -60,10 +61,11 @@ func TestE2E_CreateOrder_RejectedNoRole(t *testing.T) {
 	defer env.cleanup()
 
 	resp, err := env.client.CreateOrder(authCtx(t, userID, []string{"USER"}), &orderv1.CreateOrderRequest{
-		MarketId: string(marketID),
-		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
-		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: &decimal.Decimal{Value: "1"},
+		MarketId:       string(marketID),
+		Side:           orderv1.OrderSide_ORDER_SIDE_BUY,
+		Type:           orderv1.OrderType_ORDER_TYPE_MARKET,
+		Quantity:       &decimal.Decimal{Value: "1"},
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.NoError(t, err)
 	require.Equal(t, orderv1.OrderStatus_ORDER_STATUS_REJECTED, resp.Order.Status)
@@ -74,10 +76,11 @@ func TestE2E_CreateOrder_MarketNotFound(t *testing.T) {
 	defer env.cleanup()
 
 	_, err := env.client.CreateOrder(authCtx(t, userID, []string{"USER"}), &orderv1.CreateOrderRequest{
-		MarketId: "00000000-0000-0000-0000-000000000099",
-		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
-		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: &decimal.Decimal{Value: "1"},
+		MarketId:       "00000000-0000-0000-0000-000000000099",
+		Side:           orderv1.OrderSide_ORDER_SIDE_BUY,
+		Type:           orderv1.OrderType_ORDER_TYPE_MARKET,
+		Quantity:       &decimal.Decimal{Value: "1"},
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.NotFound, status.Code(err))
@@ -88,10 +91,11 @@ func TestE2E_CreateOrder_Unauthenticated(t *testing.T) {
 	defer env.cleanup()
 
 	_, err := env.client.CreateOrder(context.Background(), &orderv1.CreateOrderRequest{
-		MarketId: string(marketID),
-		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
-		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: &decimal.Decimal{Value: "1"},
+		MarketId:       string(marketID),
+		Side:           orderv1.OrderSide_ORDER_SIDE_BUY,
+		Type:           orderv1.OrderType_ORDER_TYPE_MARKET,
+		Quantity:       &decimal.Decimal{Value: "1"},
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.Unauthenticated, status.Code(err))
@@ -103,22 +107,25 @@ func TestE2E_CreateThenCancel(t *testing.T) {
 
 	ctx := authCtx(t, userID, []string{"USER"})
 	created, err := env.client.CreateOrder(ctx, &orderv1.CreateOrderRequest{
-		MarketId: string(marketID),
-		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
-		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: &decimal.Decimal{Value: "1"},
+		MarketId:       string(marketID),
+		Side:           orderv1.OrderSide_ORDER_SIDE_BUY,
+		Type:           orderv1.OrderType_ORDER_TYPE_MARKET,
+		Quantity:       &decimal.Decimal{Value: "1"},
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.NoError(t, err)
 	require.Equal(t, orderv1.OrderStatus_ORDER_STATUS_CREATED, created.Order.Status)
 
 	cancelled, err := env.client.CancelOrder(ctx, &orderv1.CancelOrderRequest{
-		OrderId: created.Order.Id,
+		OrderId:        created.Order.Id,
+		IdempotencyKey: "00000000-0000-0000-0000-000000000007",
 	})
 	require.NoError(t, err)
 	require.Equal(t, orderv1.OrderStatus_ORDER_STATUS_CANCELLED, cancelled.Order.Status)
 
 	_, err = env.client.CancelOrder(ctx, &orderv1.CancelOrderRequest{
-		OrderId: created.Order.Id,
+		OrderId:        created.Order.Id,
+		IdempotencyKey: "00000000-0000-0000-0000-000000000006",
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.FailedPrecondition, status.Code(err))
@@ -129,15 +136,17 @@ func TestE2E_CancelOrder_Forbidden(t *testing.T) {
 	defer env.cleanup()
 
 	created, err := env.client.CreateOrder(authCtx(t, userID, []string{"USER"}), &orderv1.CreateOrderRequest{
-		MarketId: string(marketID),
-		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
-		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: &decimal.Decimal{Value: "1"},
+		MarketId:       string(marketID),
+		Side:           orderv1.OrderSide_ORDER_SIDE_BUY,
+		Type:           orderv1.OrderType_ORDER_TYPE_MARKET,
+		Quantity:       &decimal.Decimal{Value: "1"},
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.NoError(t, err)
 
 	_, err = env.client.CancelOrder(authCtx(t, otherID, []string{"USER"}), &orderv1.CancelOrderRequest{
-		OrderId: created.Order.Id,
+		OrderId:        created.Order.Id,
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.PermissionDenied, status.Code(err))
@@ -148,10 +157,11 @@ func TestE2E_GetOrder_Forbidden(t *testing.T) {
 	defer env.cleanup()
 
 	created, err := env.client.CreateOrder(authCtx(t, userID, []string{"USER"}), &orderv1.CreateOrderRequest{
-		MarketId: string(marketID),
-		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
-		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: &decimal.Decimal{Value: "1"},
+		MarketId:       string(marketID),
+		Side:           orderv1.OrderSide_ORDER_SIDE_BUY,
+		Type:           orderv1.OrderType_ORDER_TYPE_MARKET,
+		Quantity:       &decimal.Decimal{Value: "1"},
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.NoError(t, err)
 
@@ -168,11 +178,13 @@ func TestE2E_ListOrders(t *testing.T) {
 
 	ctx := authCtx(t, userID, []string{"USER"})
 	for i := 0; i < 3; i++ {
+		v := i + 5
 		_, err := env.client.CreateOrder(ctx, &orderv1.CreateOrderRequest{
-			MarketId: string(marketID),
-			Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
-			Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-			Quantity: &decimal.Decimal{Value: "1"},
+			MarketId:       string(marketID),
+			Side:           orderv1.OrderSide_ORDER_SIDE_BUY,
+			Type:           orderv1.OrderType_ORDER_TYPE_MARKET,
+			Quantity:       &decimal.Decimal{Value: "1"},
+			IdempotencyKey: "00000000-0000-0000-0000-00000000000" + strconv.Itoa(v),
 		})
 		require.NoError(t, err)
 	}
@@ -188,11 +200,12 @@ func TestE2E_CreateOrder_InvalidPrice(t *testing.T) {
 
 	ctx := authCtx(t, userID, []string{"USER"})
 	_, err := env.client.CreateOrder(ctx, &orderv1.CreateOrderRequest{
-		MarketId: string(marketID),
-		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
-		Type:     orderv1.OrderType_ORDER_TYPE_LIMIT,
-		Price:    &money.Money{Units: 0}, // 0 для LIMIT
-		Quantity: &decimal.Decimal{Value: "1"},
+		MarketId:       string(marketID),
+		Side:           orderv1.OrderSide_ORDER_SIDE_BUY,
+		Type:           orderv1.OrderType_ORDER_TYPE_LIMIT,
+		Price:          &money.Money{Units: 0}, // 0 для LIMIT
+		Quantity:       &decimal.Decimal{Value: "1"},
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.Error(t, err)
 	assert.Equal(t, codes.InvalidArgument, status.Code(err))
@@ -215,11 +228,13 @@ func TestE2E_ListOrders_AdminFilterByUser(t *testing.T) {
 	defer env.cleanup()
 
 	for i := 0; i < 2; i++ {
+		v := i + 5
 		_, err := env.client.CreateOrder(authCtx(t, userID, []string{"USER"}), &orderv1.CreateOrderRequest{
-			MarketId: string(marketID),
-			Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
-			Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-			Quantity: &decimal.Decimal{Value: "1"},
+			MarketId:       string(marketID),
+			Side:           orderv1.OrderSide_ORDER_SIDE_BUY,
+			Type:           orderv1.OrderType_ORDER_TYPE_MARKET,
+			Quantity:       &decimal.Decimal{Value: "1"},
+			IdempotencyKey: "00000000-0000-0000-0000-00000000000" + strconv.Itoa(v),
 		})
 		require.NoError(t, err)
 	}
@@ -241,10 +256,11 @@ func TestE2E_GetOrder_AdminCanSeeOthers(t *testing.T) {
 	defer env.cleanup()
 
 	created, err := env.client.CreateOrder(authCtx(t, userID, []string{"USER"}), &orderv1.CreateOrderRequest{
-		MarketId: string(marketID),
-		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
-		Type:     orderv1.OrderType_ORDER_TYPE_MARKET,
-		Quantity: &decimal.Decimal{Value: "1"},
+		MarketId:       string(marketID),
+		Side:           orderv1.OrderSide_ORDER_SIDE_BUY,
+		Type:           orderv1.OrderType_ORDER_TYPE_MARKET,
+		Quantity:       &decimal.Decimal{Value: "1"},
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	})
 	require.NoError(t, err)
 
@@ -296,14 +312,14 @@ func TestE2E_CreateOrder_Idempotency(t *testing.T) {
 
 	// Формируем контекст с JWT и idempotency-key
 	ctx := authCtx(t, userID, []string{"USER"})
-	ctx = metadata.AppendToOutgoingContext(ctx, "idempotency-key", "unique-key-123")
 
 	req := &orderv1.CreateOrderRequest{
-		MarketId: string(marketID),
-		Side:     orderv1.OrderSide_ORDER_SIDE_BUY,
-		Type:     orderv1.OrderType_ORDER_TYPE_LIMIT,
-		Price:    &money.Money{CurrencyCode: "USDT", Units: 60000},
-		Quantity: &decimal.Decimal{Value: "1"},
+		MarketId:       string(marketID),
+		Side:           orderv1.OrderSide_ORDER_SIDE_BUY,
+		Type:           orderv1.OrderType_ORDER_TYPE_LIMIT,
+		Price:          &money.Money{CurrencyCode: "USDT", Units: 60000},
+		Quantity:       &decimal.Decimal{Value: "1"},
+		IdempotencyKey: "00000000-0000-0000-0000-000000000005",
 	}
 
 	// 1. Первый вызов — создает заказ

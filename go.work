@@ -1,10 +1,10 @@
 go 1.27.1
 
 use (
+	./client
+	./order-service
 	./proto
 	./shared
-	./user-service
-	./client
 	./spot-service
-	./order-service
+	./user-service
 )

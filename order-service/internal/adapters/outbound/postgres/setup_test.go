@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
+	sharedtypes "github.com/suprt/trading/shared/types"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
@@ -73,10 +74,10 @@ func ptr[T any](v T) *T {
 	return &v
 }
 
-func usdt(units int64, nanos int32) *money.Money {
-	return &money.Money{CurrencyCode: "USDT", Units: units, Nanos: nanos}
+func usdt(units int64, nanos int32) sharedtypes.Money {
+	return sharedtypes.MoneyFromProto(&money.Money{CurrencyCode: "USDT", Units: units, Nanos: nanos})
 }
 
-func dec(val string) *decimal.Decimal {
-	return &decimal.Decimal{Value: val}
+func dec(val string) sharedtypes.Decimal {
+	return sharedtypes.DecimalFromProto(&decimal.Decimal{Value: val})
 }

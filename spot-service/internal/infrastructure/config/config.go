@@ -10,6 +10,7 @@ type Config struct {
 	sharedconfig.Log
 	sharedconfig.Redis
 	sharedconfig.Tracing
+	sharedconfig.Kafka
 
 	UserService UserService
 	Internal    Internal
@@ -22,6 +23,7 @@ type Config struct {
 	sharedconfig.RateLimiter `yaml:"rate_limiter"`
 	Auth                     Auth `yaml:"auth"`
 	Seed                     Seed `yaml:"seed"`
+	Outbox                   Outbox
 }
 
 type Timeouts struct {
@@ -74,4 +76,10 @@ type JWT struct {
 
 func Load(yamlPath string) (*Config, error) {
 	return sharedconfig.Load[Config](yamlPath)
+}
+
+type Outbox struct {
+	PollInterval time.Duration `env:"OUTBOX_POLL_INTERVAL" envDefault:"1s"`
+	BatchSize    int           `env:"OUTBOX_BATCH_SIZE"    envDefault:"50"`
+	MaxAttempts  int           `env:"OUTBOX_MAX_ATTEMPTS"  envDefault:"5"`
 }

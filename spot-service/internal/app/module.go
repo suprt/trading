@@ -10,11 +10,14 @@ import (
 	"github.com/redis/go-redis/v9"
 	sharedconfig "github.com/suprt/trading/shared/config"
 	"github.com/suprt/trading/shared/grpcServer"
+	sharedkafka "github.com/suprt/trading/shared/kafka"
 	"github.com/suprt/trading/shared/logger"
 	sharedtracing "github.com/suprt/trading/shared/tracing"
 	"github.com/suprt/trading/shared/zaperror"
 	"github.com/suprt/trading/spot-service/internal/adapters/outbound/cached"
+	spotkafka "github.com/suprt/trading/spot-service/internal/adapters/outbound/kafka"
 	"github.com/suprt/trading/spot-service/internal/adapters/outbound/rediscache"
+	"github.com/twmb/franz-go/pkg/kgo"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
@@ -102,6 +105,32 @@ func Module(cfg spotconfig.Config) fx.Option {
 			})
 			return nil
 		}),
+
+		// --- Kafka ---
+		fx.Provide(
+			func(lc fx.Lifecycle, cfg spotconfig.Config) (*kgo.Client, error) {
+				cl, err := sharedkafka.NewProducer(cfg.Kafka.Brokers)
+				if err != nil {
+					return nil, err
+				}
+				lc.Append(fx.Hook{
+					OnStop: func(_ context.Context) error {
+						cl.Close()
+						return nil
+					},
+				})
+				return cl, nil
+			},
+			fx.Annotate(spotkafka.NewPublisher, fx.As(new(outbound.EventPublisher))),
+			fx.Annotate(postgres.NewOutboxRepo, fx.As(new(outbound.OutboxRepository))),
+			func(cfg spotconfig.Config) application.OutboxRelayConfig {
+				return application.OutboxRelayConfig{
+					BatchSize:   cfg.Outbox.BatchSize,
+					MaxAttempts: cfg.Outbox.MaxAttempts,
+				}
+			},
+			application.NewOutboxRelay,
+		),
 
 		// --- Миграции ---
 		fx.Invoke(func(lc fx.Lifecycle, cfg spotconfig.Config) {
@@ -210,6 +239,7 @@ func Module(cfg spotconfig.Config) fx.Option {
 
 		fx.Provide(application.NewSeed),
 		fx.Invoke(RunSeeder),
+		fx.Invoke(RunOutboxWorker),
 	)
 }
 

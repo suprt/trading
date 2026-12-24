@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"github.com/suprt/trading/shared/types"
 
 	"github.com/suprt/trading/order-service/internal/application"
 	"github.com/suprt/trading/order-service/internal/core/auth"
@@ -25,7 +26,7 @@ func setupCreateOrderTest() (*mockOrderRepo, *mockUserClient, *mockSpotClient, *
 	ids := &mockIDGen{id: "order-1"}
 	reporter := &mockErrorReporter{}
 	idemStore := newMockIdempotencyStore()
-	uc := application.NewCreateOrderUseCase(repo, users, spots, ids, idemStore, reporter, application.CreateOrderCfg{IdemTTL: time.Hour})
+	uc := application.NewCreateOrderUseCase(repo, spots, ids, idemStore, reporter, application.CreateOrderCfg{IdemTTL: time.Hour})
 	return repo, users, spots, uc
 }
 
@@ -44,8 +45,8 @@ func TestCreateOrder_LimitSuccess(t *testing.T) {
 	require.Equal(t, domain.OrderStatusCreated, out.Order.Status)
 
 	// Проверки
-	require.Equal(t, int64(60000), out.Order.Price.Units)
-	require.Equal(t, "2.5", out.Order.Quantity.Value)
+	require.Equal(t, int64(60000), out.Order.Price.Units())
+	require.Equal(t, "2.5", out.Order.Quantity.Value())
 
 	_, ok := repo.orders["order-1"]
 	require.True(t, ok)
@@ -61,7 +62,7 @@ func TestCreateOrder_MarketPriceNil(t *testing.T) {
 		Quantity: dec("2"),
 	})
 	require.NoError(t, err)
-	require.Nil(t, out.Order.Price) // для MARKET price = nil
+	require.Equal(t, types.Money{}, out.Order.Price) // для MARKET price = nil
 }
 
 func TestCreateOrder_MarketIgnoresPrice(t *testing.T) {
@@ -76,7 +77,7 @@ func TestCreateOrder_MarketIgnoresPrice(t *testing.T) {
 		Quantity: dec("2"),
 	})
 	require.NoError(t, err)
-	require.Nil(t, out.Order.Price)
+	require.Equal(t, types.Money{}, out.Order.Price)
 }
 
 func TestCreateOrder_MarketNotFound(t *testing.T) {

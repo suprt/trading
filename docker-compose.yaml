@@ -33,6 +33,7 @@ services:
       USER_SERVICE_ADDR: "user-service:50051"
       TRACING_ENDPOINT: "otel-collector:4317"
       TRACING_SERVICE_NAME: "spot-service"
+      KAFKA_BROKERS: "kafka:29092"
     depends_on:
       postgres-spot:
         condition: service_healthy
@@ -40,6 +41,8 @@ services:
         condition: service_healthy
       user-service:
         condition: service_started
+      kafka:
+        condition: service_healthy
     restart: unless-stopped
   order-service:
     build:
@@ -56,6 +59,7 @@ services:
       SPOT_SERVICE_ADDR: "spot-service:50052"
       TRACING_ENDPOINT: "otel-collector:4317"
       TRACING_SERVICE_NAME: "order-service"
+      KAFKA_BROKERS: "kafka:29092"
     depends_on:
       postgres-order:
         condition: service_healthy
@@ -65,6 +69,8 @@ services:
         condition: service_started
       spot-service:
         condition: service_started
+      kafka:
+        condition: service_healthy
     restart: unless-stopped
   redis:
     image: redis:8.10.2-alpine
@@ -198,6 +204,50 @@ services:
       - loki
     restart: unless-stopped
 
+  kafka:
+    image: apache/kafka:4.4.0
+    container_name: trading-kafka
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker, controller
+      KAFKA_CONTROLLER_QUOROM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTNER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT, PLAINTEXT:PLAINTEXT, PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092, CONTROLLER://0.0.0.0:29093, PLAINTEXT_JOST://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      CLUSTER_ID: 2wiN1rcgTeyC_5uEOTXhqA
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "opt/kafka/bin/kafka-broker-api-version.sh --bootstrap-server localhost:29092
+      || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+
+  kafka-ui:
+    image: kafbat/kafka-ui:latest
+    container_name: trading-kafka-ui
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: unless-stopped
 volumes:
   postgres_user_data:
   postgres_spot_data:
@@ -206,3 +256,4 @@ volumes:
   tempo_data:
   grafana_data:
   loki_data:
+  kafka_data:

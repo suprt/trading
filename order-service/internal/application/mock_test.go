@@ -7,6 +7,7 @@ import (
 	"github.com/suprt/trading/order-service/internal/core/auth"
 	"github.com/suprt/trading/order-service/internal/core/domain"
 	er "github.com/suprt/trading/order-service/internal/core/errors"
+	sharedtypes "github.com/suprt/trading/shared/types"
 	"google.golang.org/genproto/googleapis/type/decimal"
 	"google.golang.org/genproto/googleapis/type/money"
 )
@@ -132,12 +133,12 @@ func orderNames(orders []*domain.Order) []string {
 	return ids
 }
 
-func usdt(units int64, nanos int32) *money.Money {
-	return &money.Money{CurrencyCode: "USDT", Units: units, Nanos: nanos}
+func usdt(units int64, nanos int32) sharedtypes.Money {
+	return sharedtypes.MoneyFromProto(&money.Money{CurrencyCode: "USDT", Units: units, Nanos: nanos})
 }
 
-func dec(val string) *decimal.Decimal {
-	return &decimal.Decimal{Value: val}
+func dec(val string) sharedtypes.Decimal {
+	return sharedtypes.DecimalFromProto(&decimal.Decimal{Value: val})
 }
 
 type mockIdempotencyStore struct {

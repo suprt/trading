@@ -56,3 +56,14 @@ type IdempotencyStore interface {
 type RVStore interface {
 	Get(ctx context.Context, userID domain.UserID) (rv int64, found bool, err error)
 }
+
+type OutboxRepository interface {
+	Save(ctx context.Context, e *domain.OutboxEvent) error
+	FetchPendingForUpdate(ctx context.Context, limit int) ([]*domain.OutboxEvent, error)
+	MarkSent(ctx context.Context, id string, sentAt time.Time) error
+	MarkFailed(ctx context.Context, id string, errMsg string, nextRetryAt time.Time, permanent bool) error
+}
+
+type EventPublisher interface {
+	Publish(ctx context.Context, topic, key string, payload []byte, headers map[string]string) error
+}

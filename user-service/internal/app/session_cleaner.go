@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"github.com/suprt/trading/user-service/internal/core/ports/outbound"
@@ -27,9 +28,13 @@ func RunSessionCleaner(p sessionCleanerParams) {
 	interval := p.Cfg.Sessions.CleanupInterval
 	timeout := p.Cfg.Timeouts.SessionCleanup
 
+	ctx, cancel := context.WithCancel(context.Background())
+	var wg sync.WaitGroup
+
 	p.LC.Append(fx.Hook{
-		OnStart: func(ctx context.Context) error {
+		OnStart: func(_ context.Context) error {
 			go func() {
+				defer wg.Done()
 				ticker := time.NewTicker(interval)
 				defer ticker.Stop()
 				for {
@@ -50,6 +55,11 @@ func RunSessionCleaner(p sessionCleanerParams) {
 					}
 				}
 			}()
+			return nil
+		},
+		OnStop: func(_ context.Context) error {
+			cancel()
+			wg.Wait()
 			return nil
 		},
 	})

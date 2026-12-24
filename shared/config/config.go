@@ -60,3 +60,7 @@ type Tracing struct {
 	ServiceName string  `env:"TRACING_SERVICE_NAME"`
 	SampleRate  float64 `env:"TRACING_SAMPLE_RATE" envDefault:"1.0"`
 }
+
+type Kafka struct {
+	Brokers []string `env:"KAFKA_BROKERS" envSeparator:"," envDefault:"localhost:9092"`
+}
