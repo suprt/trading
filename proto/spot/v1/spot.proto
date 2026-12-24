@@ -57,7 +57,7 @@ message CreateMarketRequest {
     (buf.validate.field).repeated.items.enum.not_in = 0
   ];
   bool enabled = 3;
-  string idempotency_key = 4 [(buf.validate.field).string.uuid = true];
+  optional string idempotency_key = 4 [(buf.validate.field).string.uuid = true];
 }
 message CreateMarketResponse {
   Market market = 1;

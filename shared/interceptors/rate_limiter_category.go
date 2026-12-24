@@ -41,11 +41,10 @@ func UnaryCategoryRateLimiter(
 		}
 
 		cat, ok := authInfo.Category(ctx)
-		span.SetAttributes(attribute.String("ratelimit.category", cat))
 		if !ok {
 			cat = "basic"
 		}
-
+		span.SetAttributes(attribute.String("ratelimit.category", cat))
 		limits := cfg.Basic
 		if cat == "premium" {
 			limits = cfg.Premium

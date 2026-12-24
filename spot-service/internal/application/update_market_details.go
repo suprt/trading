@@ -35,7 +35,7 @@ func (uc *UpdateMarketDetailsUseCase) UpdateMarketDetails(ctx context.Context,
 		return nil, er.ErrForbidden
 	}
 	var m *domain.Market
-	err := uc.uow.Do(ctx, func(_ context.Context) error {
+	err := uc.uow.Do(ctx, func(ctx context.Context) error {
 		var err error
 		m, err = uc.markets.GetByID(ctx, in.ID)
 		if err != nil {

@@ -33,6 +33,7 @@ func RunSessionCleaner(p sessionCleanerParams) {
 
 	p.LC.Append(fx.Hook{
 		OnStart: func(_ context.Context) error {
+			wg.Add(1)
 			go func() {
 				defer wg.Done()
 				ticker := time.NewTicker(interval)

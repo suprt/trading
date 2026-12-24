@@ -89,7 +89,7 @@ func (c *MarketConsumer) processRecord(ctx context.Context, rec *kgo.Record) {
 		span.SetStatus(codes.Error, err.Error())
 		span.SetAttributes(attribute.Bool("kafka.dlq", true))
 		if c.sendToDLQ(recCtx, rec, err, 0) {
-			c.commit(ctx, rec)
+			c.commit(recCtx, rec)
 		}
 		return
 	}
@@ -103,15 +103,16 @@ func (c *MarketConsumer) processRecord(ctx context.Context, rec *kgo.Record) {
 	var lastErr error
 	for attempt := 0; attempt <= c.maxRetries; attempt++ {
 		if err := c.handler.Handle(recCtx, evt); err == nil {
-			c.commit(ctx, rec)
+			c.commit(recCtx, rec)
 			return
 		} else {
 			lastErr = err
-			c.logger.Warn("failed to handle market event, retrying",
+			fields := append(traceFields(recCtx),
 				zap.String("event_id", evt.EventID),
 				zap.Int("attempt", attempt+1),
 				zap.Error(err),
 			)
+			c.logger.Warn("failed to handle market event, retrying", fields...)
 		}
 
 		if attempt < c.maxRetries {

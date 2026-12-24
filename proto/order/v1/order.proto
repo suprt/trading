@@ -72,7 +72,7 @@ message CreateOrderRequest{
       expression: "this.value != '' && double(this.value) > 0.0"
     }
   ];
-  string idempotency_key = 6 [(buf.validate.field).string.uuid = true];
+  optional string idempotency_key = 6 [(buf.validate.field).string.uuid = true];
 
   option (buf.validate.message).cel = {
     id: "price.limit_only"
@@ -96,7 +96,7 @@ message GetOrderResponse{
 
 message CancelOrderRequest{
   string order_id = 1 [(buf.validate.field).string.uuid = true];
-  string idempotency_key = 2 [(buf.validate.field).string.uuid = true];
+  optional string idempotency_key = 2 [(buf.validate.field).string.uuid = true];
 }
 
 message CancelOrderResponse{

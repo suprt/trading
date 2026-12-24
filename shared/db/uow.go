@@ -53,8 +53,8 @@ func (u *UoW) Do(ctx context.Context, fn func(ctx context.Context) error) error 
 			panic(r) //пробрасываем панику дальше - panic interceptor поймает и логирует её
 		}
 
-		if rbErr := tx.Rollback(context.Background()); rbErr != nil && !errors.Is(rbErr, pgx.ErrTxClosed) {
-			u.reporter.Report(context.Background(), rbErr, map[string]string{
+		if rbErr := tx.Rollback(bgCtx); rbErr != nil && !errors.Is(rbErr, pgx.ErrTxClosed) {
+			u.reporter.Report(bgCtx, rbErr, map[string]string{
 				"op": "uow_rollback",
 			})
 		}
